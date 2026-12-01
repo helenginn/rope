@@ -50,6 +50,30 @@ RotamerModifier::~RotamerModifier()
 {
 }
 
+void RotamerModifier::submitJob(float weight)
+{
+    BaseTask *first_hook = nullptr; // Initialize first hook
+    CalcTask *final_hook = nullptr; // Initialize final hook
+
+    CalcTask *calc_hook = nullptr;                           // Initialize calc hook
+    Task<BondSequence *, void *> *let_sequence_go = nullptr; // Initialize let_sequence_go
+
+    BondCalculator *const &calculator = _resources.calculator; // Gets the calculator
+    BondSequenceHandler *sequences = _resources.sequences;     // Gets the sequences
+
+    /* this final task returns the result to the pool to collect later */
+    Task<Result, void *> *submit_result = calculator->actOfSubmission(0);  // Submits the result
+    Flag::Calc calc = Flag::Calc(Flag::DoTorsions /*|Flag::DoSuperpose*/); // Sets calculation flags
+
+    sequences->calculate(calc, {weight}, &first_hook, &final_hook); // Calculates sequences
+
+    BondSequence *firstSequence = sequences->sequence();  // Gets the first sequence
+    Flag::Extract gets = Flag::Extract(Flag::AtomVector); // Sets extraction flags
+
+    let_sequence_go = sequences->extract(gets, submit_result, final_hook); // Extracts data
+    _resources.tasks->addTask(first_hook);                                 // Adds task to the task list
+}
+
 float RotamerModifier::submitJobAndRetrieve(float weight, parameter a)
 {
     _mode = a;
@@ -108,6 +132,17 @@ void RotamerModifier::moveDirection(const glm::vec3 &direction, float distance)
     r->aps = _bouquet->move(transformation, _secChain);
     r->transplantPositions(false);
     r->destroy();
+}
+
+void RotamerModifier::analysisPipeline(int timePoints, std::vector<glm::vec3> startPos, int iterations)
+{
+    while (iterations > 1)
+    {
+        glm::vec3 startPosIter{analysisTest(timePoints, startPos, iterations, true)};
+        startPos = newStartPos(startPos.size(), startPosIter, iterations);
+        iterations -= 1;
+    }
+    analysisTest(timePoints, startPos);
 }
 
 // Work needed : SPLIT THIS BIG FUNCTION IN SOME SMALLER STEPS
@@ -184,6 +219,25 @@ glm::vec3 RotamerModifier::analysisTest(int timePoints, std::vector<glm::vec3> s
         std::map<Bouquet *, std::vector<std::vector<int>>> nextRotamersChainBTest{};
         CollidingRotamersBpathsTest[0] = firstRotamersChainBTest;
         nextRotamersChainBTest = AllowedRotamerMatricesTest(firstRotamersChainBTest);
+
+        std::map<Bouquet *, int> offsetA{}, offsetB{};
+        {
+            int row{0};
+            for (auto const &bouquet : resChainA)
+            {
+                offsetA[bouquet] = row;
+                row += bouquet->storeSize();
+            }
+        }
+        {
+            int col{0};
+            for (auto const &bouquet : resChainB)
+            {
+                offsetB[bouquet] = col;
+                col += bouquet->storeSize();
+            }
+        }
+
         _bouquet->moveNoMap(glm::translate(glm::mat4x4(1.0f), translation), _secChain);
         for (int x = 0; x <= timePoints; x++)
         {
@@ -287,14 +341,14 @@ glm::vec3 RotamerModifier::analysisTest(int timePoints, std::vector<glm::vec3> s
                 }
                 RotamersB.push_back(collisions / static_cast<float>(bouquet->storeSize()));
             }
-            nextRotamersChainA = newMatrix(nextRotamersChainA, totalCollisions);
+            nextRotamersChainA = newMatrix(nextRotamersChainA, currentCollisions, offsetA);
             CollidingRotamersApaths[x + 1] = nextRotamersChainA; //Achtung, small desync here (to check if there is a difference in the first rot and iteration 1) don't forget to remove
-            nextRotamersChainATest = newMatrixTest(nextRotamersChainATest, totalCollisions);
+            nextRotamersChainATest = newMatrixTest(nextRotamersChainATest, currentCollisions, offsetA);
             CollidingRotamersApathsTest[x + 1] = nextRotamersChainATest; //Achtung, small desync here (to check if there is a difference in the first rot and iteration 1) don't forget to remove
-            nextRotamersChainB = newMatrix(nextRotamersChainB, totalCollisions);
+            nextRotamersChainB = newMatrix(nextRotamersChainB, currentCollisions, offsetB);
             CollidingRotamersBpaths[x + 1] = nextRotamersChainB;
             CollidingRotamersB[iteration].push_back(RotamersB);
-            nextRotamersChainBTest = newMatrixTest(nextRotamersChainBTest, totalCollisions);
+            nextRotamersChainBTest = newMatrixTest(nextRotamersChainBTest, currentCollisions, offsetB);
             CollidingRotamersBpathsTest[x + 1] = nextRotamersChainBTest; //Achtung, small desync here (to check if there is a difference in the first rot and iteration 1) don't forget to remove
         }
         allAnalysis.push_back(totalCollisions);
@@ -424,21 +478,20 @@ glm::vec3 RotamerModifier::analysisTest(int timePoints, std::vector<glm::vec3> s
         csvContent += "step,";
         for (auto const &bouquet : resChainA)
         {
-            csvContent += bouquet->name().first.as_string() + ',';
+            for (int rot = 0; rot < bouquet->storeSize(); rot++)
+            {
+                csvContent += bouquet->name().first.as_string() + '_' + std::to_string(rot) + ',';
+            }
         }
 
+        csvContent = csvContent.substr(0, csvContent.length() - 1);
         for (int x{0}; x <= timePoints; x++)
         {
-            csvContent = csvContent.substr(0, csvContent.length() - 1);
             csvContent += '\n';
             csvContent += std::to_string(x);
             for (auto const &bouquet : resChainA)
             {
                 std::map<Bouquet *, std::vector<int>> &map = TotalCollidingRotamersApaths[counter][x];
-                if (counter == 0)
-                {
-                    std::cout << "Paths A " << counter << " = \t" << TotalCollidingRotamersApaths[counter][x].size() << std::endl;
-                }
                 for (auto const &value : map[bouquet])
                 {
                     csvContent += ',' + std::to_string(value);
@@ -465,7 +518,10 @@ glm::vec3 RotamerModifier::analysisTest(int timePoints, std::vector<glm::vec3> s
             csvContent += "step,";
             for (auto const &bouquet : resChainB)
             {
-                csvContent += bouquet->name().first.as_string() + ',';
+                for (int rot = 0; rot < bouquet->storeSize(); rot++)
+                {
+                    csvContent += bouquet->name().first.as_string() + '_' + std::to_string(rot) + ',';
+                }
             }
 
             csvContent = csvContent.substr(0, csvContent.length() - 1);
@@ -499,7 +555,10 @@ glm::vec3 RotamerModifier::analysisTest(int timePoints, std::vector<glm::vec3> s
                 csvContent += "step,";
                 for (auto const &bouquet : resChainB)
                 {
-                    csvContent += bouquet->name().first.as_string() + ',';
+                    for (int rot = 0; rot < bouquet->storeSize(); rot++)
+                    {
+                        csvContent += bouquet->name().first.as_string() + '_' + std::to_string(rot) + ',';
+                    }
                 }
                 std::string fileName{};
                 if (willIterate == 0)
@@ -598,6 +657,8 @@ glm::vec3 RotamerModifier::analysisTest(int timePoints, std::vector<glm::vec3> s
         return glm::vec3(0, 0, 0);
 }
 
+//-------------------------------------------------------------------
+//Atomic distances block START
 std::map<Bouquet *, std::vector<int>> RotamerModifier::FirstRotamerMatrices(std::vector<Bouquet *> resChain, bool top)
 {
     std::map<Bouquet *, std::vector<int>> firstRotamersChainA{};
@@ -653,6 +714,118 @@ std::map<Bouquet *, std::vector<int>> RotamerModifier::FirstRotamerMatrices(std:
     // }
     return firstRotamersChainA;
 }
+
+std::map<Bouquet *, std::vector<int>> RotamerModifier::AllowedRotamerMatrices(std::map<Bouquet *, std::vector<int>> rotamersStepN, bool top)
+{
+    std::map<Bouquet *, std::vector<int>> nextRotamers{};
+    for (const auto &[bouquet, rotPresent] : rotamersStepN) //Creating a Matrix of allowed rotamers for next steps
+    {
+        std::vector<int> allowedNext{};
+        allowedNext.resize(rotPresent.size());
+        for (int x = 0; x < rotPresent.size(); x++)
+        {
+            if (rotPresent[x] == 2)
+            {
+                allowedNext[x] = 2;
+            }
+            else if (rotPresent[x] == 1)
+            {
+                Eigen::VectorXf rotMap = _proximityMatrices[bouquet->atomPos(0).begin()->first->code()].row(x - 1);
+                for (int pos{0}; pos < rotMap.size(); pos++)
+                {
+                    if (rotMap(pos) == 1)
+                    {
+                        allowedNext[pos + 1] = 1;
+                    }
+                }
+            }
+        }
+        nextRotamers[bouquet] = allowedNext;
+    }
+    return nextRotamers;
+}
+
+std::map<Bouquet *, std::vector<int>> RotamerModifier::newMatrix(std::map<Bouquet *, std::vector<int>> const &prevAllowed, Eigen::MatrixXi const &currentCollisions, std::map<Bouquet *, int> const &rowOffsets)
+{
+    std::map<Bouquet *, std::vector<int>> nextRotamers{};
+    // int counter{0};
+    int errorCount{0};
+    for (const auto &[bouquet, rotPresent] : prevAllowed) //Creating a Matrix of allowed rotamers for next steps
+    {
+        std::vector<int> allowedNext{};
+        allowedNext.resize(rotPresent.size(), 0);
+        int rowOffset = rowOffsets.at(bouquet);
+        if (_proximityMatrices[bouquet->atomPos(0).begin()->first->code()].outerSize() != rotPresent.size() - 1) //DEBUG
+        {
+            std::cout << bouquet->name().first.as_string() << "\texpecting " << _proximityMatrices[bouquet->atomPos(0).begin()->first->code()].outerSize() << "\trotamers, having\t" << rotPresent.size() - 1;
+            std::cout << std::endl;
+        }
+        if (rotPresent[0] != 2) //DEBUG
+        {
+            std::cout << "NOOOOOOOOOOOOOOOOOO\t" << bouquet->name().first.as_string() << '\t' << errorCount;
+            errorCount++;
+            std::cout << std::endl;
+        }
+        for (int x = 0; x < rotPresent.size(); x++)
+        {
+            if (rotPresent[x] == 2)
+            {
+                allowedNext[x] = 2;
+            }
+            else if (rotPresent[x] == 1)
+            {
+                Eigen::VectorXf rotMap = _proximityMatrices[bouquet->atomPos(0).begin()->first->code()].row(x - 1);
+                for (int pos{0}; pos < rotMap.size(); pos++)
+                {
+                    if (rotMap(pos) == 1)
+                    {
+                        if (bouquet->atomPos(x).begin()->first->chain() == _mainChain)
+                        {
+                            if (currentCollisions.row(rowOffset + pos).sum() < rotMap.size())
+                            {
+                                allowedNext[pos + 1] = 1;
+                                // std::cout << '\t' << "MAINResidue " << bouquet->name().first.as_string() << " rotamer number " << x << " will be allowed next." << std::endl;
+                            }
+                        }
+                        else
+                        {
+                            if (currentCollisions.col(rowOffset + pos).sum() < rotMap.size())
+                            {
+                                allowedNext[pos + 1] = 1;
+                                // std::cout << '\t' << "SECResidue " << bouquet->name().first.as_string() << " rotamer number " << x << " will be allowed next." << std::endl;
+                            }
+                        }
+                    }
+                }
+
+                // if (currentCollisions.row(counter).maxCoeff() == 0)
+                // {
+                // std::cout << '\t' << "Residue " << bouquet->name().first.as_string() << " rotamer number " << x << " will be allowed next." << std::endl;
+                // allowedNext[x] = 1;
+                // }
+                // for (auto element : currentCollisions.row(x))
+                // {
+                // if (currentCollisions.element == 0)
+                // {
+                //     allowedNext[x] = 1;
+                //     std::cout << '\t' << "Residue " << bouquet->name().first.as_string() << " rotamer number " << x << " will be allowed next." << std::endl;
+                // }
+                // }
+            }
+            // counter++;
+        }
+        // std::cout << bouquet->name().first.as_string() << " done!" << std::endl;
+        nextRotamers[bouquet] = allowedNext;
+    }
+    return nextRotamers;
+}
+
+//Atomic distances block END
+//-------------------------------------------------------------------
+
+//-------------------------------------------------------------------
+//TOPn block START
+
 std::map<Bouquet *, std::vector<std::vector<int>>> RotamerModifier::FirstRotamerMatricesTest(std::vector<Bouquet *> resChain, bool top)
 {
     // std::map<Bouquet *, std::vector<std::vector<int>>> firstRotamersChainATest{};
@@ -686,7 +859,6 @@ std::map<Bouquet *, std::vector<std::vector<int>>> RotamerModifier::FirstRotamer
     std::map<Bouquet *, std::vector<std::vector<int>>> firstRotamersChainATest{};
     for (auto const &bouquet : resChain)
     {
-        std::cout << bouquet->name().first.as_string() << std::endl;
         std::map<Atom *, glm::vec3> initialAtomPos{bouquet->atomPos(0)};
         std::vector<int> vectorRot{};
         vectorRot.resize(bouquet->storeSize());
@@ -694,7 +866,6 @@ std::map<Bouquet *, std::vector<std::vector<int>>> RotamerModifier::FirstRotamer
         int rotamer{};
         for (int x = 1; x <= bouquet->storeSize() - 1; x++) //Determining the closest rotamer of the starting positions
         {                                                   //These will be used to determine the allowed ones for the second step
-            std::cout << bouquet->name().first.as_string() << std::endl;
             std::map<Atom *, glm::vec3> RotAtomPos{bouquet->atomPos(x)};
             float length{0};
             for (auto const &pairs : initialAtomPos)
@@ -724,10 +895,6 @@ std::map<Bouquet *, std::vector<std::vector<int>>> RotamerModifier::FirstRotamer
         for (int x{0}; x < _proximityMatricesTop[bouquet->atomPos(0).begin()->first->code()].size(); x++)
             vecVec.emplace_back(vectorRot);
         firstRotamersChainATest[bouquet] = vecVec;
-        std::cout << "FIRSTiter\t" << bouquet->name().first.as_string() << '\t';
-        for (auto const &element : vectorRot)
-            std::cout << " ," << element;
-        std::cout << std::endl;
     }
     return firstRotamersChainATest;
 }
@@ -769,7 +936,7 @@ std::map<Bouquet *, std::vector<std::vector<int>>> RotamerModifier::AllowedRotam
     }
     return nextRotamers;
 }
-std::map<Bouquet *, std::vector<std::vector<int>>> RotamerModifier::newMatrixTest(std::map<Bouquet *, std::vector<std::vector<int>>> const &prevAllowed, Eigen::MatrixXi const &currentCollisions, bool top)
+std::map<Bouquet *, std::vector<std::vector<int>>> RotamerModifier::newMatrixTest(std::map<Bouquet *, std::vector<std::vector<int>>> const &prevAllowed, Eigen::MatrixXi const &currentCollisions, std::map<Bouquet *, int> const &rowOffsets)
 {
     std::map<Bouquet *, std::vector<std::vector<int>>> nextRotamers{};
     // int counter{0};
@@ -777,6 +944,7 @@ std::map<Bouquet *, std::vector<std::vector<int>>> RotamerModifier::newMatrixTes
     for (const auto &[bouquet, rotPresent] : prevAllowed) //Creating a Matrix of allowed rotamers for next steps
     {
         int counter{0};
+        int rowOffset = rowOffsets.at(bouquet);
         std::vector<std::vector<int>> allowedNext{};
         for (auto rot : rotPresent)
         {
@@ -808,7 +976,16 @@ std::map<Bouquet *, std::vector<std::vector<int>>> RotamerModifier::newMatrixTes
                     {
                         if (rotMap(pos) == 1)
                         {
-                            allowedRot[pos + 1] = 1;
+                            if (bouquet->atomPos(x).begin()->first->chain() == _mainChain)
+                            {
+                                if (currentCollisions.row(rowOffset + pos).sum() < rotMap.size())
+                                    allowedRot[pos + 1] = 1;
+                            }
+                            else
+                            {
+                                if (currentCollisions.col(rowOffset + pos).sum() < rotMap.size())
+                                    allowedRot[pos + 1] = 1;
+                            }
                         }
                     }
                 }
@@ -852,121 +1029,11 @@ std::map<Bouquet *, std::vector<std::vector<int>>> RotamerModifier::newMatrixTes
     // }
     return nextRotamers;
 }
-std::map<Bouquet *, std::vector<int>> RotamerModifier::newMatrix(std::map<Bouquet *, std::vector<int>> const &prevAllowed, Eigen::MatrixXi const &currentCollisions, bool top)
-{
-    std::map<Bouquet *, std::vector<int>> nextRotamers{};
-    // int counter{0};
-    int errorCount{0};
-    for (const auto &[bouquet, rotPresent] : prevAllowed) //Creating a Matrix of allowed rotamers for next steps
-    {
-        std::vector<int> allowedNext{};
-        allowedNext.resize(rotPresent.size(), 0);
-        if (_proximityMatrices[bouquet->atomPos(0).begin()->first->code()].outerSize() != rotPresent.size() - 1) //DEBUG
-        {
-            std::cout << bouquet->name().first.as_string() << "\texpecting " << _proximityMatrices[bouquet->atomPos(0).begin()->first->code()].outerSize() << "\trotamers, having\t" << rotPresent.size() - 1;
-            std::cout << std::endl;
-        }
-        if (rotPresent[0] != 2) //DEBUG
-        {
-            std::cout << "NOOOOOOOOOOOOOOOOOO\t" << bouquet->name().first.as_string() << '\t' << errorCount;
-            errorCount++;
-            std::cout << std::endl;
-        }
-        for (int x = 0; x < rotPresent.size(); x++)
-        {
-            if (rotPresent[x] == 2)
-            {
-                allowedNext[x] = 2;
-            }
-            else if (rotPresent[x] == 1)
-            {
-                Eigen::VectorXf rotMap = _proximityMatrices[bouquet->atomPos(0).begin()->first->code()].row(x - 1);
-                for (int pos{0}; pos < rotMap.size(); pos++)
-                {
-                    if (rotMap(pos) == 1)
-                    {
-                        if (bouquet->atomPos(x).begin()->first->chain() == _mainChain)
-                        {
-                            if (currentCollisions.row(pos).sum() < rotMap.size())
-                            {
-                                allowedNext[pos + 1] = 1;
-                                // std::cout << '\t' << "MAINResidue " << bouquet->name().first.as_string() << " rotamer number " << x << " will be allowed next." << std::endl;
-                            }
-                        }
-                        else
-                        {
-                            if (currentCollisions.col(pos).maxCoeff() < rotMap.size())
-                            {
-                                allowedNext[pos + 1] = 1;
-                                // std::cout << '\t' << "SECResidue " << bouquet->name().first.as_string() << " rotamer number " << x << " will be allowed next." << std::endl;
-                            }
-                        }
-                    }
-                }
 
-                // if (currentCollisions.row(counter).maxCoeff() == 0)
-                // {
-                // std::cout << '\t' << "Residue " << bouquet->name().first.as_string() << " rotamer number " << x << " will be allowed next." << std::endl;
-                // allowedNext[x] = 1;
-                // }
-                // for (auto element : currentCollisions.row(x))
-                // {
-                // if (currentCollisions.element == 0)
-                // {
-                //     allowedNext[x] = 1;
-                //     std::cout << '\t' << "Residue " << bouquet->name().first.as_string() << " rotamer number " << x << " will be allowed next." << std::endl;
-                // }
-                // }
-            }
-            // counter++;
-        }
-        // std::cout << bouquet->name().first.as_string() << " done!" << std::endl;
-        nextRotamers[bouquet] = allowedNext;
-    }
-    return nextRotamers;
-}
-std::map<Bouquet *, std::vector<int>> RotamerModifier::AllowedRotamerMatrices(std::map<Bouquet *, std::vector<int>> rotamersStepN, bool top)
-{
-    std::map<Bouquet *, std::vector<int>> nextRotamers{};
-    for (const auto &[bouquet, rotPresent] : rotamersStepN) //Creating a Matrix of allowed rotamers for next steps
-    {
-        std::vector<int> allowedNext{};
-        allowedNext.resize(rotPresent.size());
-        for (int x = 0; x < rotPresent.size(); x++)
-        {
-            if (rotPresent[x] == 2)
-            {
-                allowedNext[x] = 2;
-            }
-            else if (rotPresent[x] == 1)
-            {
-                Eigen::VectorXf rotMap = _proximityMatrices[bouquet->atomPos(0).begin()->first->code()].row(x - 1);
-                for (int pos{0}; pos < rotMap.size(); pos++)
-                {
-                    if (rotMap(pos) == 1)
-                    {
-                        allowedNext[pos + 1] = 1;
-                    }
-                }
-            }
-        }
-        nextRotamers[bouquet] = allowedNext;
-    }
-    return nextRotamers;
-}
+//TOPn block END
+//-------------------------------------------------------------------
 
-void RotamerModifier::analysisPipeline(int timePoints, std::vector<glm::vec3> startPos, int iterations)
-{
-    while (iterations > 1)
-    {
-        glm::vec3 startPosIter{analysisTest(timePoints, startPos, iterations, true)};
-        startPos = newStartPos(startPos.size(), startPosIter, iterations);
-        iterations -= 1;
-    }
-    analysisTest(timePoints, startPos);
-}
-
-glm::vec3 RotamerModifier::minimumClashes(std::vector<glm::vec4> vectorsWeighted)
+glm::vec3 RotamerModifier::minimumClashes(std::vector<glm::vec4> vectorsWeighted) // definition of a new venter for the next iteration
 {
     float sumOfWeight{0.f};
     glm::vec3 sumVectors{0.f};
@@ -1006,29 +1073,6 @@ std::vector<glm::vec3> RotamerModifier::newStartPos(int numOfPos, glm::vec3 norm
         newPos.push_back(currentPos);
     }
     return newPos;
-}
-void RotamerModifier::submitJob(float weight)
-{
-    BaseTask *first_hook = nullptr; // Initialize first hook
-    CalcTask *final_hook = nullptr; // Initialize final hook
-
-    CalcTask *calc_hook = nullptr;                           // Initialize calc hook
-    Task<BondSequence *, void *> *let_sequence_go = nullptr; // Initialize let_sequence_go
-
-    BondCalculator *const &calculator = _resources.calculator; // Gets the calculator
-    BondSequenceHandler *sequences = _resources.sequences;     // Gets the sequences
-
-    /* this final task returns the result to the pool to collect later */
-    Task<Result, void *> *submit_result = calculator->actOfSubmission(0);  // Submits the result
-    Flag::Calc calc = Flag::Calc(Flag::DoTorsions /*|Flag::DoSuperpose*/); // Sets calculation flags
-
-    sequences->calculate(calc, {weight}, &first_hook, &final_hook); // Calculates sequences
-
-    BondSequence *firstSequence = sequences->sequence();  // Gets the first sequence
-    Flag::Extract gets = Flag::Extract(Flag::AtomVector); // Sets extraction flags
-
-    let_sequence_go = sequences->extract(gets, submit_result, final_hook); // Extracts data
-    _resources.tasks->addTask(first_hook);                                 // Adds task to the task list
 }
 
 void RotamerModifier::prepareMemory()
