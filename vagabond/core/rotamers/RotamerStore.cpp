@@ -173,7 +173,7 @@ bool RotamerStore::collisionCheck(RotamerStore &self, int const &rotNum, Rotamer
     {
         for (auto posOther : otherPos)
         {
-            if (glm::length(posSelf - posOther) < 2.f)
+            if (glm::length(posSelf - posOther) < 3.f)
             {
                 return true;
             }
