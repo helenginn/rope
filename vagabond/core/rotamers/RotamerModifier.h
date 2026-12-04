@@ -59,9 +59,7 @@ public:
     void move(float weight, parameter xy);
     void moveDirection(const glm::vec3 &direction, float distance);
     glm::vec3 analysisTest(int timePoints, std::vector<glm::vec3> startPos, int willIterate = 0, bool path = false);
-    glm::vec3 minimumClashes(std::vector<glm::vec4> vectorsWeighted);
     void analysisPipeline(int timePoints, std::vector<glm::vec3> startPos, int iterations = 1);
-    std::vector<glm::vec3> newStartPos(int numOfPos, glm::vec3 norm, int runNum);
 
     std::vector<std::pair<glm::vec3, glm::vec3>> getVertices() const
     {
@@ -70,13 +68,20 @@ public:
     std::map<std::string, Eigen::MatrixXf> proximityMatrix();
     glm::mat4x4 _transform{};
 
+    // Accessors for free-function namespaces
+    Bouquet &bouquet();
+    std::string mainChainName() const;
+    std::string secChainName() const;
+    std::string entityId() const;
+    glm::mat4x4 transform() const;
+    std::map<std::string, Eigen::MatrixXf> &proximityMatrices();
+    std::map<std::string, std::vector<Eigen::MatrixXf>> &proximityMatricesTop();
+    RotamerLibrary &rotamerLibrary();
+    std::string mainChainAnchorChain() const;
+    std::string secChainAnchorChain() const;
+    std::map<Bouquet *, std::vector<int>> &rotModel();
+
 private:
-    std::map<Bouquet *, std::vector<int>> newMatrix(std::map<Bouquet *, std::vector<int>> const &prevAllowed, Eigen::MatrixXi const &totalCollisions, std::map<Bouquet *, int> const &rowOffsets);
-    std::map<Bouquet *, std::vector<std::vector<int>>> newMatrixTest(std::map<Bouquet *, std::vector<std::vector<int>>> const &prevAllowed, Eigen::MatrixXi const &totalCollisions, std::map<Bouquet *, int> const &rowOffsets);
-    std::map<Bouquet *, std::vector<int>> AllowedRotamerMatrices(std::map<Bouquet *, std::vector<int>> rotamersStepN, bool top = false);
-    std::map<Bouquet *, std::vector<std::vector<int>>> AllowedRotamerMatricesTest(std::map<Bouquet *, std::vector<std::vector<int>>> rotamersStepN);
-    std::map<Bouquet *, std::vector<int>> FirstRotamerMatrices(std::vector<Bouquet *> resChain, bool top = false);
-    std::map<Bouquet *, std::vector<std::vector<int>>> FirstRotamerMatricesTest(std::vector<Bouquet *> resChain, bool top = false);
     Instance *_instMain{};
     Instance *_instSec{};
     std::string _mainChain{};
@@ -87,6 +92,7 @@ private:
     RotamerLibrary *_lib;
     RotamerMap *Rot;
     std::map<int, RotamerMap> _RotMem;
+    std::map<Bouquet *, std::vector<int>> _rotModel{};
     std::map<std::string, Eigen::MatrixXf> _proximityMatrices{};
     std::map<std::string, std::vector<Eigen::MatrixXf>> _proximityMatricesTop{};
     Bouquet *_bouquet;
