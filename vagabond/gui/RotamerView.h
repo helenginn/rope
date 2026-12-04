@@ -32,6 +32,9 @@ public:
     void setupCollision();
 
 private:
+    int _iterations{1};
+    int _paths{50};
+    int _timePoints{50};
     Instance *_instMain{};
     Instance *_instSec{};
     Slider *_rangeSlider = nullptr;

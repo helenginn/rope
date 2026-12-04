@@ -139,7 +139,7 @@ void RotamerView::buttonPressed(std::string tag, Button *button)
 {
     if (tag == "analysis") // coordinates : X = along static structure axis, Y: left-right Z: - = moving away the other structure
     {
-        std::vector<glm::vec3> tests{_modifier->RandStartPos(50)};
+        std::vector<glm::vec3> tests{_modifier->RandStartPos(_paths)};
         std::string fileName = "vectors_list.csv";
         std::string csvContent{};
         for (auto pos : tests)
@@ -176,7 +176,7 @@ void RotamerView::buttonPressed(std::string tag, Button *button)
             file << csvContent;
             file.close();
         }
-        _modifier->analysisPipeline(50, tests, 3);
+        _modifier->analysisPipeline(_timePoints, tests, _iterations);
         _line3->clearVertices();
         for (auto pos : tests)
         {
