@@ -44,6 +44,7 @@ namespace rope::force_calc
 		std::string toString() const;
 	};
 
+	// When include_angles is false, only the bond endpoints are read.
 	rope::utils::Result<ForceTopology, ForceTopologyError>
-	readForceTopology(const AtomGroup &group);
+	readForceTopology(const AtomGroup &group, bool include_angles = true);
 }

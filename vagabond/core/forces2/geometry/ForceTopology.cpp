@@ -118,7 +118,7 @@ namespace rope::force_calc
 	}
 
 	rope::utils::Result<ForceTopology, ForceTopologyError>
-	readForceTopology(const AtomGroup &group)
+	readForceTopology(const AtomGroup &group, bool include_angles)
 	{
 		const auto &atoms = group.atomVector();
 		const auto atom_ids = indexAtoms(atoms);
@@ -130,16 +130,21 @@ namespace rope::force_calc
 		}
 
 		auto &indexed_bonds = bonds.unwrap();
-		auto angles = readAngleBonds(group, atom_ids, indexed_bonds.ids);
-		if (angles.is_err())
+		std::vector<AngleBonds> angle_bonds;
+		if (include_angles)
 		{
-			return rope::utils::Err{angles.unwrap_err()};
+			auto angles = readAngleBonds(group, atom_ids, indexed_bonds.ids);
+			if (angles.is_err())
+			{
+				return rope::utils::Err{angles.unwrap_err()};
+			}
+			angle_bonds = std::move(angles).unwrap();
 		}
 
 		return rope::utils::Ok{ForceTopology{
 		    atoms.size(),
 		    std::move(indexed_bonds.endpoints),
-		    std::move(angles).unwrap(),
+		    std::move(angle_bonds),
 		}};
 	}
 }

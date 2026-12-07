@@ -36,7 +36,8 @@ namespace rope::force_calc
 
 	rope::utils::Result<StaticForceResult, std::string>
 	analyzeStaticForces(const AtomGroup &group,
-	                    const static_scope::ForceScope &force_scope)
+	                    const static_scope::ForceScope &force_scope,
+	                    StaticForceTerms terms)
 	{
 		if (!std::holds_alternative<static_scope::All>(force_scope))
 		{
@@ -44,13 +45,15 @@ namespace rope::force_calc
 			    "static force analysis currently supports only All"};
 		}
 
-		if (!std::in_range<int>(group.bondAngleCount()) ||
-		    !std::in_range<int>(group.bondLengthCount()))
+		if (!std::in_range<int>(group.bondLengthCount()) ||
+		    (terms.bond_angle_torques &&
+		     !std::in_range<int>(group.bondAngleCount())))
 		{
 			return rope::utils::Err{"too many restraints for static force analysis"};
 		}
 
-		const auto topology_result = readForceTopology(group);
+		const auto topology_result =
+		    readForceTopology(group, terms.bond_angle_torques);
 		if (topology_result.is_err())
 		{
 			return rope::utils::Err{topology_result.unwrap_err().toString()};
@@ -58,10 +61,13 @@ namespace rope::force_calc
 		const auto &topology = topology_result.unwrap();
 
 		std::vector<glm::vec3> torques(topology.bonds.size(), glm::vec3(0.f));
-		const auto added = addBondAngleTorques(group, topology, torques);
-		if (added.is_err())
+		if (terms.bond_angle_torques)
 		{
-			return rope::utils::Err{added.unwrap_err()};
+			const auto added = addBondAngleTorques(group, topology, torques);
+			if (added.is_err())
+			{
+				return rope::utils::Err{added.unwrap_err()};
+			}
 		}
 
 		const auto &atoms = group.atomVector();
@@ -80,10 +86,13 @@ namespace rope::force_calc
 		}
 
 		std::vector<glm::vec3> forces(atoms.size(), glm::vec3(0.f));
-		const auto added_forces = addBondLengthForces(group, topology, forces);
-		if (added_forces.is_err())
+		if (terms.bond_length_forces)
 		{
-			return rope::utils::Err{added_forces.unwrap_err()};
+			const auto added = addBondLengthForces(group, topology, forces);
+			if (added.is_err())
+			{
+				return rope::utils::Err{added.unwrap_err()};
+			}
 		}
 
 		const BalanceInput input{positions, forces, torques, proxy_atoms};
@@ -174,11 +183,26 @@ TEST_CASE("analyzeStaticForces solves the bond-angle balance")
 		REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
 		CHECK(result.unwrap().equations.target.isZero());
 	}
+
+	SUBCASE("disabling bond-length forces skips bond-length geometry")
+	{
+		BondLength invalid_bond(&group, &left, &right, 2.0, -1.0);
+		CHECK(analyzeStaticForces(group).is_err());
+
+		const auto result = analyzeStaticForces(
+		    group, static_scope::All{}, {.bond_length_forces = false});
+		REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
+		const auto &target = result.unwrap().equations.target;
+		REQUIRE(target.size() == 18);
+		CHECK(target(5) == doctest::Approx(-5.f));
+		CHECK(target(11) == doctest::Approx(5.f));
+	}
 }
 
 TEST_CASE("analyzeStaticForces adds bond-length forces to the balance")
 {
 	using rope::force_calc::analyzeStaticForces;
+	namespace static_scope = rope::force_calc::static_scope;
 
 	Atom left("GLY", "N"), centre("GLY", "CA"), right("GLY", "C");
 	left.setInitialPosition({0.f, 0.f, 0.f});
@@ -211,6 +235,20 @@ TEST_CASE("analyzeStaticForces adds bond-length forces to the balance")
 		const auto result = analyzeStaticForces(group);
 		REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
 		CHECK(result.unwrap().equations.target.isZero());
+	}
+
+	SUBCASE("disabling bond-angle torques skips angle topology")
+	{
+		BondAngle angle_with_missing_bond(&group, &left, &right, &centre, 100.0,
+		                                  2.0);
+		CHECK(analyzeStaticForces(group).is_err());
+
+		const auto result = analyzeStaticForces(
+		    group, static_scope::All{}, {.bond_angle_torques = false});
+		REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
+		const auto &target = result.unwrap().equations.target;
+		REQUIRE(target.size() == 12);
+		CHECK(target(6) == doctest::Approx(2.f));
 	}
 }
 #endif // ROPE_INLINE_TESTS
