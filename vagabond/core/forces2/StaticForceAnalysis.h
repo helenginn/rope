@@ -29,7 +29,7 @@ namespace rope::force_calc
 		[[nodiscard]] std::vector<ProxyForce> coreProxyForces() const;
 	};
 
-	// Uses bond-angle Z-scores. Symmetry copies can be supplied in group.
+	// Uses bond-angle and bond-length Z-scores. Symmetry copies can be supplied.
 	// Currently supports the All scope.
 	rope::utils::Result<StaticForceResult, std::string>
 	analyzeStaticForces(const AtomGroup &group,

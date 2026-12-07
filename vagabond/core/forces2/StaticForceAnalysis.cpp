@@ -2,6 +2,7 @@
 
 #include "geometry/ForceTopology.h"
 #include "terms/BondAngleTorqueTerm.h"
+#include "terms/BondLengthForceTerm.h"
 
 #include <cstddef>
 #include <utility>
@@ -78,7 +79,13 @@ namespace rope::force_calc
 			}
 		}
 
-		const std::vector<glm::vec3> forces(atoms.size(), glm::vec3(0.f));
+		std::vector<glm::vec3> forces(atoms.size(), glm::vec3(0.f));
+		const auto added_forces = addBondLengthForces(group, topology, forces);
+		if (added_forces.is_err())
+		{
+			return rope::utils::Err{added_forces.unwrap_err()};
+		}
+
 		const BalanceInput input{positions, forces, torques, proxy_atoms};
 		auto equations = buildBalanceEquations(topology, input);
 		if (equations.is_err())
@@ -163,6 +170,44 @@ TEST_CASE("analyzeStaticForces solves the bond-angle balance")
 	SUBCASE("skips angles with hydrogen at an end")
 	{
 		right.setElementSymbol("H");
+		const auto result = analyzeStaticForces(group);
+		REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
+		CHECK(result.unwrap().equations.target.isZero());
+	}
+}
+
+TEST_CASE("analyzeStaticForces adds bond-length forces to the balance")
+{
+	using rope::force_calc::analyzeStaticForces;
+
+	Atom left("GLY", "N"), centre("GLY", "CA"), right("GLY", "C");
+	left.setInitialPosition({0.f, 0.f, 0.f});
+	centre.setInitialPosition({2.f, 0.f, 0.f});
+	right.setInitialPosition({4.f, 0.f, 0.f});
+	centre.setDerivedPosition({0.f, 2.25f, 0.f});
+	right.setDerivedPosition({0.f, 4.25f, 0.f});
+
+	AtomGroup group;
+	group.add(&left);
+	group.add(&centre);
+	group.add(&right);
+	BondLength left_bond(&group, &left, &centre, 2.0, 0.125);
+	BondLength right_bond(&group, &centre, &right, 2.0, 0.125);
+
+	SUBCASE("the stretched bond loads its neighbour along the initial axis")
+	{
+		const auto result = analyzeStaticForces(group);
+		REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
+		const auto &target = result.unwrap().equations.target;
+		REQUIRE(target.size() == 12);
+		CHECK(target.head<6>().isZero());
+		CHECK(target(6) == doctest::Approx(2.f));
+		CHECK(target.tail<5>().isZero());
+	}
+
+	SUBCASE("skips a stretched bond with hydrogen at an end")
+	{
+		left.setElementSymbol("H");
 		const auto result = analyzeStaticForces(group);
 		REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
 		CHECK(result.unwrap().equations.target.isZero());
