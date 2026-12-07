@@ -3,9 +3,12 @@
 #include <vagabond/core/Environment.h>
 #include <vagabond/core/GeometryTable.h>
 #include <vagabond/core/AtomContent.h>
+#include <vagabond/core/BondLength.h>
 #include <vagabond/core/files/File.h>
 #include <vagabond/core/forces/ForceAnalysis.h>
 #include <vagabond/core/forces2/StaticForceAnalysis.h>
+#include <vagabond/core/forces2/StressStrain.h>
+#include <vagabond/core/forces2/geometry/ForceGeometry.h>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
@@ -50,6 +53,45 @@ namespace
 	}
 }
 
+TEST_CASE("A shell bond contributes a load without adding equilibrium rows" *
+          doctest::test_suite("force-e2e"))
+{
+	using namespace rope::force_calc;
+	Atom left("GLY", "N"), centre("GLY", "CA"), right("GLY", "C");
+	left.setInitialPosition({0.f, 0.f, 0.f});
+	centre.setInitialPosition({2.f, 0.f, 0.f});
+	right.setInitialPosition({4.f, 0.f, 0.f});
+	right.setDerivedPosition({4.25f, 0.f, 0.f});
+	AtomGroup group;
+	group.add(&left);
+	group.add(&centre);
+	group.add(&right);
+	BondLength core_bond(&group, &left, &centre, 2.0, 0.125);
+	BondLength shell_bond(&group, &centre, &right, 2.0, 0.125);
+
+	const auto scope =
+	    static_scope::SphereWithShell::create({1.f, 0.f, 0.f}, 1.0, 3.0);
+	REQUIRE(scope.is_ok());
+	const auto geometry = ForceGeometry::read(group);
+	const auto analysis = analyzeStaticForces(geometry, scope.unwrap());
+	REQUIRE_MESSAGE(analysis.is_ok(), analysis.unwrap_err());
+	const auto &solved = analysis.unwrap();
+	CHECK(solved.equations.bond_ids == std::vector<std::size_t>{0});
+	CHECK(solved.equations.proxy_atoms == std::vector<std::size_t>{0, 1});
+	REQUIRE(solved.equations.target.size() == 6);
+	CHECK(solved.equations.target(0) == doctest::Approx(-2.f));
+	CHECK(solved.estimates().isApprox(solved.equations.target));
+
+	const auto result = analyzeStressStrain(geometry, scope.unwrap());
+	REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
+	const auto &report = result.unwrap();
+	CHECK(report.prediction.equations.target.isZero());
+	REQUIRE(report.bonds.size() == 1);
+	CHECK(report.bonds[0].bond_id == 0);
+	CHECK(report.bonds[0].stress == doctest::Approx(0.f));
+	CHECK(report.bonds[0].strain == doctest::Approx(-4.f));
+}
+
 TEST_CASE("REFERENCE GEOMETRY" * doctest::test_suite("force-e2e"))
 {
 	auto file = loadReferenceGeometry();
@@ -64,6 +106,21 @@ TEST_CASE("REFERENCE GEOMETRY" * doctest::test_suite("force-e2e"))
 	REQUIRE(report.stress_strain_correlation.has_value());
 	CHECK(*report.stress_strain_correlation ==
 	      doctest::Approx(0.60945).epsilon(1e-4));
+
+	const auto result = rope::force_calc::analyzeStressStrain(
+	    rope::force_calc::ForceGeometry::read(*atoms));
+	REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
+	const auto &rows = result.unwrap().bonds;
+	REQUIRE(rows.size() == report.stress_strain.size());
+	constexpr float tolerance = 1e-4f;
+	for (std::size_t i = 0; i < rows.size(); ++i)
+	{
+		CAPTURE(rows[i].bond_id);
+		CHECK(std::abs(rows[i].strain - report.stress_strain[i].strain) <=
+		      tolerance);
+		CHECK(std::abs(rows[i].stress - report.stress_strain[i].stress) <=
+		      tolerance);
+	}
 }
 
 TEST_CASE("Bond-length and bond-angle balance matches the legacy analysis" *

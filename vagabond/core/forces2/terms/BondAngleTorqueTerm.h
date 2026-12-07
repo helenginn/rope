@@ -15,5 +15,6 @@ namespace rope::force_calc
 	// On error, discard the partially accumulated torques.
 	rope::utils::Result<void, std::string>
 	addBondAngleTorques(const AtomGroup &group, const ForceTopology &topology,
+	                    std::span<const std::size_t> angle_ids,
 	                    std::span<glm::vec3> torques);
 }

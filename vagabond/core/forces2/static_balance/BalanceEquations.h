@@ -18,6 +18,7 @@ namespace rope::force_calc
 		std::span<const glm::vec3> applied_forces;              // Per atom
 		std::span<const glm::vec3> applied_torques;             // Per bond
 		std::span<const std::size_t> proxy_atoms; // Atoms to be solved
+		std::span<const std::size_t> bond_ids;    // Bonds to be balanced
 	};
 
 	struct BalanceEquations
@@ -32,6 +33,7 @@ namespace rope::force_calc
 		Eigen::VectorXf target;
 		std::vector<std::size_t>
 		    proxy_atoms; // Three columns per atom, in this order
+		std::vector<std::size_t> bond_ids; // Six rows per bond, in this order
 	};
 
 	// Builds A * x = b using z-scores

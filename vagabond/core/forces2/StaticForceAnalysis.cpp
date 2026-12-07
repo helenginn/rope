@@ -1,12 +1,13 @@
 #include "StaticForceAnalysis.h"
 
+#include "geometry/ForceGeometry.h"
 #include "geometry/ForceTopology.h"
+#include "scope/ScopeSelection.h"
 #include "terms/BondAngleTorqueTerm.h"
 #include "terms/BondLengthForceTerm.h"
 
 #include <cstddef>
 #include <utility>
-#include <variant>
 #include <vector>
 #include <vagabond/core/Atom.h>
 #include <vagabond/core/AtomGroup.h>
@@ -18,11 +19,10 @@ namespace rope::force_calc
 		return equations.matrix * solution.components;
 	}
 
-	std::vector<ProxyForce> StaticForceResult::coreProxyForces() const
+	std::vector<ProxyForce> StaticForceResult::proxyForces() const
 	{
 		std::vector<ProxyForce> forces;
 		forces.reserve(equations.proxy_atoms.size());
-		// Under All, every solved proxy atom is in the core.
 		for (std::size_t i = 0; i < equations.proxy_atoms.size(); ++i)
 		{
 			const auto first_component = static_cast<Eigen::Index>(i) * 3;
@@ -39,63 +39,96 @@ namespace rope::force_calc
 	                    const static_scope::ForceScope &force_scope,
 	                    StaticForceTerms terms)
 	{
-		if (!std::holds_alternative<static_scope::All>(force_scope))
-		{
-			return rope::utils::Err{
-			    "static force analysis currently supports only All"};
-		}
+		return analyzeStaticForces(ForceGeometry::read(group), force_scope,
+		                           std::move(terms));
+	}
+
+	rope::utils::Result<StaticForceResult, std::string>
+	analyzeStaticForces(const ForceGeometry &geometry,
+	                    const static_scope::ForceScope &force_scope,
+	                    StaticForceTerms terms)
+	{
+		const auto &group = geometry.group();
 
 		if (!std::in_range<int>(group.bondLengthCount()) ||
 		    (terms.bond_angle_torques &&
 		     !std::in_range<int>(group.bondAngleCount())))
 		{
-			return rope::utils::Err{"too many restraints for static force analysis"};
+			return rope::utils::Err{
+			    "too many restraints for static force analysis"};
 		}
 
-		const auto topology_result =
+		auto topology_result =
 		    readForceTopology(group, terms.bond_angle_torques);
 		if (topology_result.is_err())
 		{
 			return rope::utils::Err{topology_result.unwrap_err().toString()};
 		}
-		const auto &topology = topology_result.unwrap();
+		auto &topology = topology_result.unwrap();
+		const auto positions = geometry.initialPositions();
+		topology.atom_count = positions.size();
+		const auto scoped = static_scope::selectSystemForScope(
+		    force_scope, positions, topology, geometry.proxyCandidates());
+		if (scoped.is_err())
+		{
+			return rope::utils::Err{std::string(scoped.unwrap_err())};
+		}
+		const auto &selection = scoped.unwrap();
+
+		auto evaluate =
+		    [&](const std::optional<static_scope::ForceScope> &scope,
+			    const auto &term) -> rope::utils::Result<void, std::string>
+		{
+			if (scope)
+			{
+				const auto interactions =
+				    static_scope::selectCovalentInteractions(*scope, positions,
+					                                         topology);
+				if (interactions.is_err())
+				{
+					return rope::utils::Err{
+					    std::string(interactions.unwrap_err())};
+				}
+				return term(interactions.unwrap());
+			}
+			return term(selection.interactions);
+		};
 
 		std::vector<glm::vec3> torques(topology.bonds.size(), glm::vec3(0.f));
 		if (terms.bond_angle_torques)
 		{
-			const auto added = addBondAngleTorques(group, topology, torques);
+			const auto added =
+			    evaluate(terms.bond_angle_scope,
+				         [&](const auto &ids)
+				         {
+				             return addBondAngleTorques(group, topology,
+							                            ids.angle_ids, torques);
+			             });
 			if (added.is_err())
 			{
 				return rope::utils::Err{added.unwrap_err()};
 			}
 		}
 
-		const auto &atoms = group.atomVector();
-		std::vector<glm::vec3> positions;
-		std::vector<std::size_t> proxy_atoms;
-		positions.reserve(atoms.size());
-		proxy_atoms.reserve(atoms.size());
-		for (std::size_t i = 0; i < atoms.size(); ++i)
-		{
-			const Atom &atom = *atoms[i];
-			positions.push_back(atom.initialPosition());
-			if (atom.bondLengthCount() > 0 && atom.symmetryCopyOf() == nullptr)
-			{
-				proxy_atoms.push_back(i);
-			}
-		}
-
-		std::vector<glm::vec3> forces(atoms.size(), glm::vec3(0.f));
+		std::vector<glm::vec3> forces(positions.size(), glm::vec3(0.f));
 		if (terms.bond_length_forces)
 		{
-			const auto added = addBondLengthForces(group, topology, forces);
+			const auto added =
+			    evaluate(terms.bond_length_scope,
+				         [&](const auto &ids)
+				         {
+				             return addBondLengthForces(group, topology,
+							                            ids.bond_ids, forces);
+			             });
 			if (added.is_err())
 			{
 				return rope::utils::Err{added.unwrap_err()};
 			}
 		}
 
-		const BalanceInput input{positions, forces, torques, proxy_atoms};
+		const BalanceInput input{positions, forces, torques,
+		                         selection.mechanical.proxy_atoms,
+		                         selection.mechanical.bond_ids};
 		auto equations = buildBalanceEquations(topology, input);
 		if (equations.is_err())
 		{
@@ -143,7 +176,8 @@ TEST_CASE("analyzeStaticForces solves the bond-angle balance")
 		const auto result = analyzeStaticForces(group);
 		REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
 		const auto &analysis = result.unwrap();
-		CHECK(analysis.equations.proxy_atoms == std::vector<std::size_t>{0, 1, 2});
+		CHECK(analysis.equations.proxy_atoms ==
+		      std::vector<std::size_t>{0, 1, 2});
 		REQUIRE(analysis.equations.target.size() == 12);
 		CHECK(analysis.equations.target(5) == doctest::Approx(-5.f));
 		CHECK(analysis.equations.target(11) == doctest::Approx(5.f));
@@ -164,16 +198,41 @@ TEST_CASE("analyzeStaticForces solves the bond-angle balance")
 		CHECK(forces[1].force.z == doctest::Approx(0.f));
 	}
 
-	SUBCASE("reports unsupported spherical scopes")
+	SUBCASE("a shell angle contributes a moment on the retained core bond")
 	{
-		const auto sphere = static_scope::Sphere::create(glm::vec3(0.f), 2.0);
-		REQUIRE(sphere.is_ok());
-		CHECK(analyzeStaticForces(group, sphere.unwrap()).is_err());
-
 		const auto sphere_with_shell =
-		    static_scope::SphereWithShell::create(glm::vec3(0.f), 1.0, 2.0);
+		    static_scope::SphereWithShell::create({1.f, 0.f, 0.f}, 1.0, 3.0);
 		REQUIRE(sphere_with_shell.is_ok());
-		CHECK(analyzeStaticForces(group, sphere_with_shell.unwrap()).is_err());
+		const auto result =
+		    analyzeStaticForces(group, sphere_with_shell.unwrap());
+		REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
+		const auto &equations = result.unwrap().equations;
+		CHECK(equations.bond_ids == std::vector<std::size_t>{0});
+		CHECK(equations.proxy_atoms == std::vector<std::size_t>{0, 1});
+		CHECK(equations.matrix.rows() == 6);
+		CHECK(equations.matrix.cols() == 6);
+		CHECK(equations.target(5) == doctest::Approx(-5.f));
+	}
+
+	SUBCASE("an interaction override adds a shell to the mechanical sphere")
+	{
+		const auto core = static_scope::Sphere::create({1.f, 0.f, 0.f}, 1.0);
+		const auto shell =
+		    static_scope::SphereWithShell::create({1.f, 0.f, 0.f}, 1.0, 3.0);
+		REQUIRE(core.is_ok());
+		REQUIRE(shell.is_ok());
+		const auto without_shell = analyzeStaticForces(group, core.unwrap());
+		REQUIRE(without_shell.is_ok());
+		CHECK(without_shell.unwrap().equations.target.isZero());
+
+		const auto result = analyzeStaticForces(
+		    group, core.unwrap(), {.bond_angle_scope = shell.unwrap()});
+		REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
+		CHECK(result.unwrap().equations.bond_ids ==
+		      without_shell.unwrap().equations.bond_ids);
+		CHECK(result.unwrap().equations.proxy_atoms ==
+		      without_shell.unwrap().equations.proxy_atoms);
+		CHECK(result.unwrap().equations.target(5) == doctest::Approx(-5.f));
 	}
 
 	SUBCASE("skips angles with hydrogen at an end")
@@ -189,8 +248,8 @@ TEST_CASE("analyzeStaticForces solves the bond-angle balance")
 		BondLength invalid_bond(&group, &left, &right, 2.0, -1.0);
 		CHECK(analyzeStaticForces(group).is_err());
 
-		const auto result = analyzeStaticForces(
-		    group, static_scope::All{}, {.bond_length_forces = false});
+		const auto result = analyzeStaticForces(group, static_scope::All{},
+		                                        {.bond_length_forces = false});
 		REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
 		const auto &target = result.unwrap().equations.target;
 		REQUIRE(target.size() == 18);
@@ -243,12 +302,50 @@ TEST_CASE("analyzeStaticForces adds bond-length forces to the balance")
 		                                  2.0);
 		CHECK(analyzeStaticForces(group).is_err());
 
-		const auto result = analyzeStaticForces(
-		    group, static_scope::All{}, {.bond_angle_torques = false});
+		const auto result = analyzeStaticForces(group, static_scope::All{},
+		                                        {.bond_angle_torques = false});
 		REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
 		const auto &target = result.unwrap().equations.target;
 		REQUIRE(target.size() == 12);
 		CHECK(target(6) == doctest::Approx(2.f));
 	}
+}
+
+TEST_CASE("a shell bridge leaves the core equations mechanically disconnected")
+{
+	using namespace rope::force_calc;
+	Atom a("GLY", "N"), b("GLY", "CA"), c("GLY", "C");
+	Atom d("GLY", "O"), e("GLY", "CB");
+	a.setInitialPosition({0.f, 0.f, 0.f});
+	b.setInitialPosition({1.f, 0.f, 0.f});
+	c.setInitialPosition({1.5f, 2.f, 0.f});
+	d.setInitialPosition({2.f, 0.f, 0.f});
+	e.setInitialPosition({3.f, 0.f, 0.f});
+	AtomGroup group;
+	group.add(&a);
+	group.add(&b);
+	group.add(&c);
+	group.add(&d);
+	group.add(&e);
+	BondLength ab(&group, &a, &b, 1.0);
+	BondLength bc(&group, &b, &c, 2.0);
+	BondLength cd(&group, &c, &d, 2.0);
+	BondLength de(&group, &d, &e, 1.0);
+
+	const auto scope =
+	    static_scope::SphereWithShell::create({1.5f, 0.f, 0.f}, 1.5, 2.);
+	REQUIRE(scope.is_ok());
+	const auto result = analyzeStaticForces(group, scope.unwrap());
+	REQUIRE_MESSAGE(result.is_ok(), result.unwrap_err());
+	const auto &analysis = result.unwrap();
+	CHECK(analysis.equations.bond_ids == std::vector<std::size_t>{0, 3});
+	CHECK(analysis.equations.proxy_atoms ==
+	      std::vector<std::size_t>{0, 1, 3, 4});
+	const Eigen::MatrixXf matrix(analysis.equations.matrix);
+	REQUIRE(matrix.rows() == 12);
+	REQUIRE(matrix.cols() == 12);
+	CHECK(matrix.topRightCorner(6, 6).isZero());
+	CHECK(matrix.bottomLeftCorner(6, 6).isZero());
+	CHECK(analysis.solution.rank == 10);
 }
 #endif // ROPE_INLINE_TESTS

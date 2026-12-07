@@ -14,11 +14,12 @@ namespace rope::force_calc
 {
 	rope::utils::Result<void, std::string>
 	addBondLengthForces(const AtomGroup &group, const ForceTopology &topology,
+	                    std::span<const std::size_t> bond_ids,
 	                    std::span<glm::vec3> forces)
 	{
 		const auto &atoms = group.atomVector();
 		if (forces.size() != topology.atom_count ||
-		    atoms.size() != topology.atom_count ||
+		    atoms.size() > topology.atom_count ||
 		    topology.bonds.size() != group.bondLengthCount() ||
 		    !std::in_range<int>(topology.bonds.size()))
 		{
@@ -26,8 +27,12 @@ namespace rope::force_calc
 			    "bond-length inputs do not match the topology"};
 		}
 
-		for (std::size_t i = 0; i < topology.bonds.size(); ++i)
+		for (const auto i : bond_ids)
 		{
+			if (i >= topology.bonds.size())
+			{
+				return rope::utils::Err{"invalid bond index"};
+			}
 			const auto [left, right] = topology.bonds[i];
 			const Atom &left_atom = *atoms[left];
 			const Atom &right_atom = *atoms[right];

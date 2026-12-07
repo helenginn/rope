@@ -1,7 +1,9 @@
 forces2_sources = files(
   'StaticForceAnalysis.cpp',
+  'StressStrain.cpp',
   'geometry/BondAngleGeometry.cpp',
   'geometry/BondLengthGeometry.cpp',
+  'geometry/ForceGeometry.cpp',
   'geometry/ForceTopology.cpp',
   'models/BondAngleTorque.cpp',
   'models/BondLengthForce.cpp',

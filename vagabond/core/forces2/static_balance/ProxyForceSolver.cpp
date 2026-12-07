@@ -36,10 +36,12 @@ namespace rope::force_calc
 
 	SolveResult solveProxyForces(const BalanceEquations &equations)
 	{
-		const auto &[matrix, target, proxy_atoms] = equations;
+		const auto &matrix = equations.matrix;
+		const auto &target = equations.target;
 		if (!matrix.isCompressed() || matrix.rows() != target.size() ||
 		    matrix.cols() % 3 != 0 ||
-		    static_cast<std::size_t>(matrix.cols() / 3) != proxy_atoms.size())
+		    static_cast<std::size_t>(matrix.cols() / 3) !=
+		        equations.proxy_atoms.size())
 		{
 			return rope::utils::Err{"invalid proxy force system"};
 		}

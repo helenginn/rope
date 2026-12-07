@@ -107,7 +107,9 @@ namespace rope::force_calc
 	// Eigen allocates an empty sparse matrix before swap.
 	// NOLINTNEXTLINE(performance-noexcept-move-constructor)
 	BalanceEquations::BalanceEquations(BalanceEquations &&other)
-	: target(std::move(other.target)), proxy_atoms(std::move(other.proxy_atoms))
+	: target(std::move(other.target)),
+	  proxy_atoms(std::move(other.proxy_atoms)),
+	  bond_ids(std::move(other.bond_ids))
 	{
 		matrix.swap(other.matrix);
 	}
@@ -116,15 +118,15 @@ namespace rope::force_calc
 	buildBalanceEquations(const ForceTopology &topology,
 	                      const BalanceInput &input)
 	{
-		const auto bond_count = topology.bonds.size();
 		if (input.initial_positions_angstroms.size() != topology.atom_count ||
 		    input.applied_forces.size() != topology.atom_count ||
-		    input.applied_torques.size() != bond_count)
+		    input.applied_torques.size() != topology.bonds.size())
 		{
 			return rope::utils::Err{
 			    "positions and loads must match the topology"};
 		}
 
+		const auto bond_count = input.bond_ids.size();
 		constexpr auto max_index = std::numeric_limits<int>::max();
 		if (bond_count >
 		        static_cast<std::size_t>(max_index / entries_per_bond) ||
@@ -150,12 +152,20 @@ namespace rope::force_calc
 		equations.target.resize(rows);
 		std::vector<Coefficient> entries;
 		entries.reserve(bond_count * entries_per_bond);
+		std::vector<bool> included(topology.bonds.size());
 
 		for (std::size_t i = 0; i < bond_count; ++i)
 		{
-			const auto bond = topology.bonds[i];
-			const auto result =
-			    calculateBondBalance(bond, input, input.applied_torques[i]);
+			const auto bond_id = input.bond_ids[i];
+			if (bond_id >= topology.bonds.size() || included[bond_id])
+			{
+				return rope::utils::Err{
+				    "bond indices must be valid and unique"};
+			}
+			included[bond_id] = true;
+			const auto bond = topology.bonds[bond_id];
+			const auto result = calculateBondBalance(
+			    bond, input, input.applied_torques[bond_id]);
 			if (result.is_err())
 			{
 				return rope::utils::Err{result.unwrap_err()};
@@ -179,6 +189,7 @@ namespace rope::force_calc
 		equations.matrix.setFromTriplets(entries.begin(), entries.end());
 		equations.proxy_atoms.assign(input.proxy_atoms.begin(),
 		                             input.proxy_atoms.end());
+		equations.bond_ids.assign(input.bond_ids.begin(), input.bond_ids.end());
 		return rope::utils::Ok{std::move(equations)};
 	}
 }
@@ -200,8 +211,9 @@ TEST_CASE("buildBalanceEquations assembles force and moment rows")
 	const std::array torques{glm::vec3(0.f, 0.f, 4.f),
 	                         glm::vec3(0.f, 0.f, -4.f)};
 	const std::array<std::size_t, 3> proxy_atoms{0, 1, 2};
+	const std::array<std::size_t, 2> bond_ids{0, 1};
 	std::array forces{glm::vec3(0.f), glm::vec3(0.f), glm::vec3(0.f)};
-	const BalanceInput input{positions, forces, torques, proxy_atoms};
+	const BalanceInput input{positions, forces, torques, proxy_atoms, bond_ids};
 
 	SUBCASE("one angle adds opposite moments to its two bonds")
 	{
@@ -231,7 +243,8 @@ TEST_CASE("buildBalanceEquations assembles force and moment rows")
 	{
 		const std::array<std::size_t, 2> selected{2, 0};
 		auto result = buildBalanceEquations(
-		    topology, BalanceInput{positions, forces, torques, selected});
+		    topology,
+		    BalanceInput{positions, forces, torques, selected, bond_ids});
 		REQUIRE(result.is_ok());
 		const auto &equations = result.unwrap();
 		CHECK(equations.matrix.cols() == 6);
@@ -239,6 +252,19 @@ TEST_CASE("buildBalanceEquations assembles force and moment rows")
 		CHECK(equations.matrix.coeff(0, 0) == 0.f);
 		CHECK(equations.matrix.coeff(0, 3) == 1.f);
 		CHECK(equations.matrix.coeff(6, 0) == 1.f);
+	}
+
+	SUBCASE("bond rows use the selected global bond IDs")
+	{
+		const std::array<std::size_t, 1> selected{1};
+		const auto result = buildBalanceEquations(
+		    topology,
+		    BalanceInput{positions, forces, torques, proxy_atoms, selected});
+		REQUIRE(result.is_ok());
+		const auto &equations = result.unwrap();
+		CHECK(equations.matrix.rows() == 6);
+		CHECK(equations.bond_ids == std::vector<std::size_t>{1});
+		CHECK(equations.target(5) == 4.f);
 	}
 }
 #endif // ROPE_INLINE_TESTS

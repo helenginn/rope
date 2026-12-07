@@ -15,5 +15,6 @@ namespace rope::force_calc
 	// On error, discard the partially accumulated forces.
 	rope::utils::Result<void, std::string>
 	addBondLengthForces(const AtomGroup &group, const ForceTopology &topology,
+	                    std::span<const std::size_t> bond_ids,
 	                    std::span<glm::vec3> forces);
 }
