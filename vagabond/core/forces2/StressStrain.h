@@ -20,6 +20,6 @@ namespace rope::force_calc
 	// BLD supplies the reference strain using the bond-length interaction scope.
 	rope::utils::Result<StressStrainResult, std::string> analyzeStressStrain(
 	    const ForceGeometry &geometry,
-	    const static_scope::ForceScope &force_scope = static_scope::All{},
+	    const static_scope::ForceScope &solution_scope = static_scope::All{},
 	    StaticForceTerms terms = {});
 }

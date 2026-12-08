@@ -12,11 +12,11 @@ namespace rope::force_calc
 {
 	rope::utils::Result<StressStrainResult, std::string>
 	analyzeStressStrain(const ForceGeometry &geometry,
-	                    const static_scope::ForceScope &force_scope,
+	                    const static_scope::ForceScope &solution_scope,
 	                    StaticForceTerms terms)
 	{
 		terms.bond_length_forces = false;
-		auto prediction = analyzeStaticForces(geometry, force_scope, terms);
+		auto prediction = analyzeStaticForces(geometry, solution_scope, terms);
 		if (prediction.is_err())
 		{
 			return rope::utils::Err{std::move(prediction).unwrap_err()};
@@ -32,7 +32,7 @@ namespace rope::force_calc
 		const auto positions = geometry.initialPositions();
 		topology.atom_count = positions.size();
 		const auto &reference_scope =
-		    terms.bond_length_scope ? *terms.bond_length_scope : force_scope;
+		    terms.bond_length_scope ? *terms.bond_length_scope : solution_scope;
 		const auto interactions = static_scope::selectCovalentInteractions(
 		    reference_scope, positions, topology);
 		if (interactions.is_err())

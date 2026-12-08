@@ -17,7 +17,7 @@ namespace rope::force_calc
 
 namespace rope::force_calc::static_scope
 {
-	struct MechanicalSelection
+	struct SolutionSelection
 	{
 		std::vector<std::size_t> bond_ids;
 		std::vector<std::size_t> proxy_atoms;
@@ -32,19 +32,19 @@ namespace rope::force_calc::static_scope
 	struct ScopeSelection
 	{
 		std::vector<Region> atom_regions; // Indexed by original atom ID
-		MechanicalSelection mechanical;
+		SolutionSelection solution;
 		CovalentInteractions interactions;
 	};
 
 	// Bonds and angles whose atoms are all in the core or shell.
 	rope::utils::Result<CovalentInteractions, std::string_view>
-	selectCovalentInteractions(const ForceScope &force_scope,
+	selectCovalentInteractions(const ForceScope &interaction_scope,
 	                           std::span<const glm::vec3> positions_angstroms,
 	                           const ForceTopology &topology);
 
 	// Use the topology from readForceTopology and unique proxy candidate IDs.
 	rope::utils::Result<ScopeSelection, std::string_view>
-	selectSystemForScope(const ForceScope &force_scope,
+	selectSystemForScope(const ForceScope &solution_scope,
 	                     std::span<const glm::vec3> positions_angstroms,
 	                     const ForceTopology &topology,
 	                     std::span<const std::size_t> proxy_candidates);

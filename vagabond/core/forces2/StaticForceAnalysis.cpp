@@ -36,16 +36,16 @@ namespace rope::force_calc
 
 	rope::utils::Result<StaticForceResult, std::string>
 	analyzeStaticForces(const AtomGroup &group,
-	                    const static_scope::ForceScope &force_scope,
+	                    const static_scope::ForceScope &solution_scope,
 	                    StaticForceTerms terms)
 	{
-		return analyzeStaticForces(ForceGeometry::read(group), force_scope,
+		return analyzeStaticForces(ForceGeometry::read(group), solution_scope,
 		                           std::move(terms));
 	}
 
 	rope::utils::Result<StaticForceResult, std::string>
 	analyzeStaticForces(const ForceGeometry &geometry,
-	                    const static_scope::ForceScope &force_scope,
+	                    const static_scope::ForceScope &solution_scope,
 	                    StaticForceTerms terms)
 	{
 		const auto &group = geometry.group();
@@ -68,7 +68,7 @@ namespace rope::force_calc
 		const auto positions = geometry.initialPositions();
 		topology.atom_count = positions.size();
 		const auto scoped = static_scope::selectSystemForScope(
-		    force_scope, positions, topology, geometry.proxyCandidates());
+		    solution_scope, positions, topology, geometry.proxyCandidates());
 		if (scoped.is_err())
 		{
 			return rope::utils::Err{std::string(scoped.unwrap_err())};
@@ -127,8 +127,8 @@ namespace rope::force_calc
 		}
 
 		const BalanceInput input{positions, forces, torques,
-		                         selection.mechanical.proxy_atoms,
-		                         selection.mechanical.bond_ids};
+		                         selection.solution.proxy_atoms,
+		                         selection.solution.bond_ids};
 		auto equations = buildBalanceEquations(topology, input);
 		if (equations.is_err())
 		{
@@ -214,7 +214,7 @@ TEST_CASE("analyzeStaticForces solves the bond-angle balance")
 		CHECK(equations.target(5) == doctest::Approx(-5.f));
 	}
 
-	SUBCASE("an interaction override adds a shell to the mechanical sphere")
+	SUBCASE("an interaction override adds a shell to the solution sphere")
 	{
 		const auto core = static_scope::Sphere::create({1.f, 0.f, 0.f}, 1.0);
 		const auto shell =
@@ -311,7 +311,7 @@ TEST_CASE("analyzeStaticForces adds bond-length forces to the balance")
 	}
 }
 
-TEST_CASE("a shell bridge leaves the core equations mechanically disconnected")
+TEST_CASE("a shell bridge leaves disconnected components in the solution")
 {
 	using namespace rope::force_calc;
 	Atom a("GLY", "N"), b("GLY", "CA"), c("GLY", "C");
