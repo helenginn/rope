@@ -79,7 +79,7 @@ public:
     RotamerLibrary &rotamerLibrary();
     std::string mainChainAnchorChain() const;
     std::string secChainAnchorChain() const;
-    std::map<Bouquet *, std::vector<int>> &rotModel();
+    std::map<Bouquet *, std::vector<float>> &rotModel();
 
 private:
     Instance *_instMain{};
@@ -92,7 +92,7 @@ private:
     RotamerLibrary *_lib;
     RotamerMap *Rot;
     std::map<int, RotamerMap> _RotMem;
-    std::map<Bouquet *, std::vector<int>> _rotModel{};
+    std::map<Bouquet *, std::vector<float>> _rotModel{};
     std::map<std::string, Eigen::MatrixXf> _proximityMatrices{};
     std::map<std::string, std::vector<Eigen::MatrixXf>> _proximityMatricesTop{};
     Bouquet *_bouquet;

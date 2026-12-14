@@ -45,15 +45,15 @@ namespace RotamerAnalysis
         std::map<int, std::vector<std::vector<float>>> CollidingRotamersB{};
         int iteration{0};
 
-        std::map<Bouquet *, std::vector<int>> firstRotamersChainA = RotamerAllowed::FirstRotamerMatrices(mod, resChainA);
-        std::map<Bouquet *, std::vector<int>> firstRotamersChainB = RotamerAllowed::FirstRotamerMatrices(mod, resChainB);
-        std::map<int, std::map<int, std::map<Bouquet *, std::vector<int>>>> TotalCollidingRotamersApaths{};
-        std::map<int, std::map<int, std::map<Bouquet *, std::vector<int>>>> TotalCollidingRotamersBpaths{};
+        std::map<Bouquet *, std::vector<float>> firstRotamersChainA = RotamerAllowed::FirstRotamerMatrices(mod, resChainA);
+        std::map<Bouquet *, std::vector<float>> firstRotamersChainB = RotamerAllowed::FirstRotamerMatrices(mod, resChainB);
+        std::map<int, std::map<int, std::map<Bouquet *, std::vector<float>>>> TotalCollidingRotamersApaths{};
+        std::map<int, std::map<int, std::map<Bouquet *, std::vector<float>>>> TotalCollidingRotamersBpaths{};
 
-        std::map<Bouquet *, std::vector<std::vector<int>>> firstRotamersChainATest = RotamerAllowed::FirstRotamerMatricesTest(mod, resChainA);
-        std::map<Bouquet *, std::vector<std::vector<int>>> firstRotamersChainBTest = RotamerAllowed::FirstRotamerMatricesTest(mod, resChainB);
-        std::map<int, std::map<int, std::map<Bouquet *, std::vector<std::vector<int>>>>> TotalCollidingRotamersApathsTest{};
-        std::map<int, std::map<int, std::map<Bouquet *, std::vector<std::vector<int>>>>> TotalCollidingRotamersBpathsTest{};
+        std::map<Bouquet *, std::vector<std::vector<float>>> firstRotamersChainATest = RotamerAllowed::FirstRotamerMatricesTest(mod, resChainA);
+        std::map<Bouquet *, std::vector<std::vector<float>>> firstRotamersChainBTest = RotamerAllowed::FirstRotamerMatricesTest(mod, resChainB);
+        std::map<int, std::map<int, std::map<Bouquet *, std::vector<std::vector<float>>>>> TotalCollidingRotamersApathsTest{};
+        std::map<int, std::map<int, std::map<Bouquet *, std::vector<std::vector<float>>>>> TotalCollidingRotamersBpathsTest{};
 
         // STEP 2: iteration for every vector given in input
         for (const auto translation : startPos)
@@ -63,22 +63,22 @@ namespace RotamerAnalysis
             std::cout << "startPos number: " << iteration + 1 << '/' << startPos.size() << std::endl;
             glm::mat4x4 stepTransform = glm::translate(glm::mat4x4(1.0f), -translation / glm::vec3(timePoints + 1));
 
-            std::map<int, std::map<Bouquet *, std::vector<int>>> CollidingRotamersApaths{};
-            std::map<int, std::map<Bouquet *, std::vector<int>>> CollidingRotamersBpaths{};
-            std::map<int, std::map<Bouquet *, std::vector<std::vector<int>>>> CollidingRotamersApathsTest{};
-            std::map<int, std::map<Bouquet *, std::vector<std::vector<int>>>> CollidingRotamersBpathsTest{};
+            std::map<int, std::map<Bouquet *, std::vector<float>>> CollidingRotamersApaths{};
+            std::map<int, std::map<Bouquet *, std::vector<float>>> CollidingRotamersBpaths{};
+            std::map<int, std::map<Bouquet *, std::vector<std::vector<float>>>> CollidingRotamersApathsTest{};
+            std::map<int, std::map<Bouquet *, std::vector<std::vector<float>>>> CollidingRotamersBpathsTest{};
 
-            std::map<Bouquet *, std::vector<int>> nextRotamersChainA{};
+            std::map<Bouquet *, std::vector<float>> nextRotamersChainA{};
             CollidingRotamersApaths[0] = firstRotamersChainA;
             nextRotamersChainA = RotamerAllowed::AllowedRotamerMatrices(mod, firstRotamersChainA);
-            std::map<Bouquet *, std::vector<int>> nextRotamersChainB{};
+            std::map<Bouquet *, std::vector<float>> nextRotamersChainB{};
             CollidingRotamersBpaths[0] = firstRotamersChainB;
             nextRotamersChainB = RotamerAllowed::AllowedRotamerMatrices(mod, firstRotamersChainB);
 
-            std::map<Bouquet *, std::vector<std::vector<int>>> nextRotamersChainATest{};
+            std::map<Bouquet *, std::vector<std::vector<float>>> nextRotamersChainATest{};
             CollidingRotamersApathsTest[0] = firstRotamersChainATest;
             nextRotamersChainATest = RotamerAllowed::AllowedRotamerMatricesTest(mod, firstRotamersChainATest);
-            std::map<Bouquet *, std::vector<std::vector<int>>> nextRotamersChainBTest{};
+            std::map<Bouquet *, std::vector<std::vector<float>>> nextRotamersChainBTest{};
             CollidingRotamersBpathsTest[0] = firstRotamersChainBTest;
             nextRotamersChainBTest = RotamerAllowed::AllowedRotamerMatricesTest(mod, firstRotamersChainBTest);
 
@@ -551,7 +551,7 @@ namespace RotamerAnalysis
         return newPos;
     }
 
-    bool isTruePath(std::map<Bouquet *, std::vector<int>> &modelRot, std::map<Bouquet *, std::vector<int>> &currentRot)
+    bool isTruePath(std::map<Bouquet *, std::vector<float>> &modelRot, std::map<Bouquet *, std::vector<float>> &currentRot)
     {
         int vecNum{1};
         std::cout << "[DEBUG] modelRot has " << modelRot.size() << " bouquets, currentRot has " << currentRot.size() << " bouquets" << std::endl;

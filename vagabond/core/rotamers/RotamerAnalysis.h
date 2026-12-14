@@ -14,7 +14,7 @@ class RotamerModifier;
 namespace RotamerAnalysis
 {
     glm::vec3 analysisTest(RotamerModifier &mod, int timePoints, std::vector<glm::vec3> startPos, int willIterate = 0, bool path = false);
-    bool isTruePath(std::map<Bouquet *, std::vector<int>> &modelRot, std::map<Bouquet *, std::vector<int>> &currentRot);
+    bool isTruePath(std::map<Bouquet *, std::vector<float>> &modelRot, std::map<Bouquet *, std::vector<float>> &currentRot);
     void analysisPipeline(RotamerModifier &mod, int timePoints, std::vector<glm::vec3> startPos, int iterations = 1);
     glm::vec3 minimumClashes(std::vector<glm::vec4> vectorsWeighted);
     std::vector<glm::vec3> newStartPos(int numOfPos, glm::vec3 norm, int runNum);

@@ -407,7 +407,7 @@ std::string RotamerModifier::secChainAnchorChain() const
 {
     return _instSec->currentAtoms()[0].chosenAnchor()->chain();
 }
-std::map<Bouquet *, std::vector<int>> &RotamerModifier::rotModel()
+std::map<Bouquet *, std::vector<float>> &RotamerModifier::rotModel()
 {
     if (_rotModel.empty())
         _rotModel = RotamerAllowed::rotamersFromModel(*this);

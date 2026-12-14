@@ -12,12 +12,12 @@
 
 namespace RotamerAllowed
 {
-    std::map<Bouquet *, std::vector<int>> FirstRotamerMatrices(RotamerModifier &mod, std::vector<Bouquet *> resChain)
+    std::map<Bouquet *, std::vector<float>> FirstRotamerMatrices(RotamerModifier &mod, std::vector<Bouquet *> resChain)
     {
-        std::map<Bouquet *, std::vector<int>> firstRotamersChainA{};
+        std::map<Bouquet *, std::vector<float>> firstRotamersChainA{};
         for (auto const &bouquet : resChain)
         {
-            std::vector<int> vectorRot{};
+            std::vector<float> vectorRot{};
             vectorRot.resize(bouquet->storeSize(), 1);
             vectorRot[0] = 2;
             firstRotamersChainA[bouquet] = vectorRot;
@@ -25,13 +25,13 @@ namespace RotamerAllowed
         return firstRotamersChainA;
     }
 
-    std::map<Bouquet *, std::vector<int>> AllowedRotamerMatrices(RotamerModifier &mod, std::map<Bouquet *, std::vector<int>> rotamersStepN)
+    std::map<Bouquet *, std::vector<float>> AllowedRotamerMatrices(RotamerModifier &mod, std::map<Bouquet *, std::vector<float>> rotamersStepN)
     {
         auto &proxMatrices = mod.proximityMatrices();
-        std::map<Bouquet *, std::vector<int>> nextRotamers{};
+        std::map<Bouquet *, std::vector<float>> nextRotamers{};
         for (const auto &[bouquet, rotPresent] : rotamersStepN)
         {
-            std::vector<int> allowedNext{};
+            std::vector<float> allowedNext{};
             allowedNext.resize(rotPresent.size());
             for (int x = 0; x < rotPresent.size(); x++)
             {
@@ -56,15 +56,15 @@ namespace RotamerAllowed
         return nextRotamers;
     }
 
-    std::map<Bouquet *, std::vector<int>> newMatrix(RotamerModifier &mod, std::map<Bouquet *, std::vector<int>> const &prevAllowed, Eigen::MatrixXi const &currentCollisions, std::map<Bouquet *, int> const &rowOffsets)
+    std::map<Bouquet *, std::vector<float>> newMatrix(RotamerModifier &mod, std::map<Bouquet *, std::vector<float>> const &prevAllowed, Eigen::MatrixXi const &currentCollisions, std::map<Bouquet *, int> const &rowOffsets)
     {
         auto &proxMatrices = mod.proximityMatrices();
         std::string mainChain = mod.mainChainName();
-        std::map<Bouquet *, std::vector<int>> nextRotamers{};
+        std::map<Bouquet *, std::vector<float>> nextRotamers{};
         int errorCount{0};
         for (const auto &[bouquet, rotPresent] : prevAllowed)
         {
-            std::vector<int> allowedNext{};
+            std::vector<float> allowedNext{};
             allowedNext.resize(rotPresent.size(), 0);
             int rowOffset = rowOffsets.at(bouquet);
             if (proxMatrices[bouquet->atomPos(0).begin()->first->code()].outerSize() != rotPresent.size() - 1)
@@ -114,14 +114,14 @@ namespace RotamerAllowed
         return nextRotamers;
     }
 
-    std::map<Bouquet *, std::vector<std::vector<int>>> FirstRotamerMatricesTest(RotamerModifier &mod, std::vector<Bouquet *> resChain)
+    std::map<Bouquet *, std::vector<std::vector<float>>> FirstRotamerMatricesTest(RotamerModifier &mod, std::vector<Bouquet *> resChain)
     {
         auto &proxMatricesTop = mod.proximityMatricesTop();
-        std::map<Bouquet *, std::vector<std::vector<int>>> firstRotamersChainATest{};
+        std::map<Bouquet *, std::vector<std::vector<float>>> firstRotamersChainATest{};
         for (auto const &bouquet : resChain)
         {
             std::map<Atom *, glm::vec3> initialAtomPos{bouquet->atomPos(0)};
-            std::vector<int> vectorRot{};
+            std::vector<float> vectorRot{};
             vectorRot.resize(bouquet->storeSize());
             float minDist{FLT_MAX};
             int rotamer{};
@@ -152,7 +152,7 @@ namespace RotamerAllowed
                     vectorRot[x] = 0;
                 }
             }
-            std::vector<std::vector<int>> vecVec{};
+            std::vector<std::vector<float>> vecVec{};
             for (int x{0}; x < proxMatricesTop[bouquet->atomPos(0).begin()->first->code()].size(); x++)
                 vecVec.emplace_back(vectorRot);
             firstRotamersChainATest[bouquet] = vecVec;
@@ -160,17 +160,17 @@ namespace RotamerAllowed
         return firstRotamersChainATest;
     }
 
-    std::map<Bouquet *, std::vector<std::vector<int>>> AllowedRotamerMatricesTest(RotamerModifier &mod, std::map<Bouquet *, std::vector<std::vector<int>>> rotamersStepN)
+    std::map<Bouquet *, std::vector<std::vector<float>>> AllowedRotamerMatricesTest(RotamerModifier &mod, std::map<Bouquet *, std::vector<std::vector<float>>> rotamersStepN)
     {
         auto &proxMatricesTop = mod.proximityMatricesTop();
-        std::map<Bouquet *, std::vector<std::vector<int>>> nextRotamers{};
+        std::map<Bouquet *, std::vector<std::vector<float>>> nextRotamers{};
         for (const auto &[bouquet, rotPresent] : rotamersStepN)
         {
             int counter{0};
-            std::vector<std::vector<int>> allowedNext{};
+            std::vector<std::vector<float>> allowedNext{};
             for (auto rot : rotPresent)
             {
-                std::vector<int> allowedRot{};
+                std::vector<float> allowedRot{};
                 allowedRot.resize(rot.size(), 0);
                 for (int x = 0; x < rot.size(); x++)
                 {
@@ -198,20 +198,20 @@ namespace RotamerAllowed
         return nextRotamers;
     }
 
-    std::map<Bouquet *, std::vector<std::vector<int>>> newMatrixTest(RotamerModifier &mod, std::map<Bouquet *, std::vector<std::vector<int>>> const &prevAllowed, Eigen::MatrixXi const &currentCollisions, std::map<Bouquet *, int> const &rowOffsets)
+    std::map<Bouquet *, std::vector<std::vector<float>>> newMatrixTest(RotamerModifier &mod, std::map<Bouquet *, std::vector<std::vector<float>>> const &prevAllowed, Eigen::MatrixXi const &currentCollisions, std::map<Bouquet *, int> const &rowOffsets)
     {
         auto &proxMatricesTop = mod.proximityMatricesTop();
         std::string mainChain = mod.mainChainName();
-        std::map<Bouquet *, std::vector<std::vector<int>>> nextRotamers{};
+        std::map<Bouquet *, std::vector<std::vector<float>>> nextRotamers{};
         int errorCount{0};
         for (const auto &[bouquet, rotPresent] : prevAllowed)
         {
             int counter{0};
             int rowOffset = rowOffsets.at(bouquet);
-            std::vector<std::vector<int>> allowedNext{};
+            std::vector<std::vector<float>> allowedNext{};
             for (auto rot : rotPresent)
             {
-                std::vector<int> allowedRot{};
+                std::vector<float> allowedRot{};
                 allowedRot.resize(rot.size(), 0);
                 if (proxMatricesTop[bouquet->atomPos(0).begin()->first->code()][0].outerSize() != rot.size() - 1)
                 {
@@ -280,9 +280,9 @@ namespace RotamerAllowed
         return proxMatrices;
     }
 
-    std::map<Bouquet *, std::vector<int>> rotamersFromModel(RotamerModifier &mod)
+    std::map<Bouquet *, std::vector<float>> rotamersFromModel(RotamerModifier &mod)
     {
-        std::map<Bouquet *, std::vector<int>> closestRotList{};
+        std::map<Bouquet *, std::vector<float>> closestRotList{};
         std::vector<Bouquet *> resChain{mod.bouquet().bouquetsForChain(mod.mainChainName())};
         std::vector<Bouquet *> resChainTemp{mod.bouquet().bouquetsForChain(mod.secChainName())};
         std::vector<Bouquet *> resAllChain{};
@@ -293,7 +293,7 @@ namespace RotamerAllowed
         for (auto const &bouquet : resAllChain)
         {
             std::map<Atom *, glm::vec3> initialAtomPos{bouquet->atomPos(0)};
-            std::vector<int> vectorRot{};
+            std::vector<float> vectorRot{};
             vectorRot.resize(bouquet->storeSize());
             float minDist{FLT_MAX};
             float secondminDist{FLT_MAX};
