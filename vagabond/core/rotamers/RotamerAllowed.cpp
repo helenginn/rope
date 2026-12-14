@@ -297,7 +297,7 @@ namespace RotamerAllowed
             vectorRot.resize(bouquet->storeSize());
             float minDist{FLT_MAX};
             float secondminDist{FLT_MAX};
-            int closestrotamer{};
+            int closestrotamer{}; // Working here with the 2 closest rotamer to allow for a better flexibility when deciding if the paths are true or not
             int secondrotamer{};
             for (int x = 1; x <= bouquet->storeSize() - 1; x++)
             {

@@ -31,5 +31,6 @@ private:
     std::vector<Parameter *> _params;
     std::vector<std::pair<std::string, Eigen::MatrixXf>> _proxMatrices{};
     std::vector<std::pair<std::string, Eigen::MatrixXf>> _proxMatricesTop{};
+    std::vector<std::pair<std::string, Eigen::MatrixXf>> _rmsdMatrices{};
 };
 #endif

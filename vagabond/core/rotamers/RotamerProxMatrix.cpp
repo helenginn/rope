@@ -4,6 +4,7 @@
 
 #include "RotamerProxMatrix.h"
 
+#include <cmath>
 #include <fstream>
 
 #include "vagabond/core/BondCalculator.h"
@@ -58,22 +59,38 @@ void RotMatrix::proximityMatrix()
     for (auto const &residue : mapPositionsSidechain)
     {
         std::string fileName = residue.first + "Proximity.csv";
+        std::string rmsdFileName = residue.first + "ProximityRMSD.csv";
         std::string csvContent{};
+        std::string rmsdCsvContent{};
         Eigen::MatrixXf actualMatrix(residue.second.begin()->second.size(), residue.second.begin()->second.size());
+        Eigen::MatrixXf rmsdMatrix(residue.second.begin()->second.size(), residue.second.begin()->second.size());
         for (int firstPos{0}; firstPos < residue.second.begin()->second.size(); firstPos++)
         {
             for (int secondPos{0}; secondPos < residue.second.begin()->second.size(); secondPos++)
             {
                 float totalLength{0};
+                float sumSquared{0};
+                int heavyCount{0};
                 for (auto atomPos : mapPositionsSidechain[residue.first])
                 {
-                    totalLength += abs(length(atomPos.second[firstPos] - atomPos.second[secondPos]));
+                    float d = length(atomPos.second[firstPos] - atomPos.second[secondPos]);
+                    totalLength += d;
+                    if (atomPos.first->elementSymbol() != "H")
+                    {
+                        sumSquared += d * d;
+                        heavyCount++;
+                    }
                 }
+                float rmsd = (heavyCount > 0) ? sqrt(sumSquared / heavyCount) : 0.f;
                 csvContent += std::to_string(totalLength) + ',';
+                rmsdCsvContent += std::to_string(rmsd) + ',';
                 actualMatrix(firstPos, secondPos) = totalLength;
+                rmsdMatrix(firstPos, secondPos) = rmsd;
             }
             csvContent = csvContent.substr(0, csvContent.length() - 1);
             csvContent += '\n';
+            rmsdCsvContent = rmsdCsvContent.substr(0, rmsdCsvContent.length() - 1);
+            rmsdCsvContent += '\n';
         }
         std::ofstream file;
         file.open(fileName);
@@ -82,7 +99,15 @@ void RotMatrix::proximityMatrix()
             file << csvContent;
             file.close();
         }
+        std::ofstream rmsdFile;
+        rmsdFile.open(rmsdFileName);
+        if (rmsdFile.is_open())
+        {
+            rmsdFile << rmsdCsvContent;
+            rmsdFile.close();
+        }
         _proxMatrices.push_back(std::pair(residue.first, actualMatrix));
+        _rmsdMatrices.push_back(std::pair(residue.first, rmsdMatrix));
     }
     for (auto [name, matrix] : _proxMatrices)
     {
