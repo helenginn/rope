@@ -250,25 +250,6 @@ if (Get-Command ccache -ErrorAction SilentlyContinue) {
 meson setup $BUILDDIR "--native-file=${BUILDDIR}\conan_meson_native.ini" "--buildtype=${BUILD_TYPE}" @EXTRA_MESON_ARGS --reconfigure --clearcache
 if ($LASTEXITCODE -ne 0) {Die "meson setup failed"}
 
-# -- Copy Assets --
-Info "Copying assets into build dir..."
-
-$assetRoot = Join-Path $BUILDDIR "assets"
-New-Item -ItemType Directory -Path $assetRoot -Force -ErrorAction Stop | Out-Null
-
-foreach ($asset in @("shaders", "images", "geometry")) {
-
-  $sourceAsset = if ($asset -eq "shaders") { "shaders_450" } else { $asset }
-  $assetSource = Join-Path $SRCDIR "assets/$sourceAsset"
-  $assetTarget = Join-Path $assetRoot $asset
-
-  Copy-Item `
-    -Path $assetSource `
-    -Destination $assetTarget `
-    -Recurse `
-    -ErrorAction Stop
-}
-
 meson compile -C $BUILDDIR
 if ($LASTEXITCODE -ne 0) {Die "meson compile failed"}
 

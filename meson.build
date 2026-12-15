@@ -55,10 +55,8 @@ endif
 data_dir = get_option('prefix') / get_option('datadir') / 'vagabond'
 assets_dir = data_dir / 'assets'
 
-# Install assets
-install_subdir('assets/geometry', install_dir: assets_dir)
-install_subdir('assets/shaders_450', install_dir: assets_dir / 'shaders', strip_directory: true)
-install_subdir('assets/images', install_dir: assets_dir)
+# Stage assets in each build directory and install them with the executables.
+subdir('assets')
 
 # Execute meson.build files in subdirectories
 subdir('config')

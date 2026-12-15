@@ -1,0 +1,40 @@
+# Use the same GLSL 450 shaders as the existing installation.
+shaders_files = [
+  'axes.fsh',
+  'axes.vsh',
+  'box.fsh',
+  'box.vsh',
+  'color_only.fsh',
+  'density.fsh',
+  'density.vsh',
+  'floating_box.fsh',
+  'floating_box.vsh',
+  'indexed_box.fsh',
+  'lemon.fsh',
+  'lemon.vsh',
+  'lighting.fsh',
+  'multiply.fsh',
+  'pencil_shading.fsh',
+  'point.fsh',
+  'point.vsh',
+  'progress.fsh',
+  'quad.fsh',
+  'quad.vsh',
+  'reflections.fsh',
+  'scrollbox.fsh',
+  'shade.fsh',
+  'simple_point.fsh',
+  'simple_point.vsh',
+  'torque.fsh',
+  'torque.vsh',
+  'unproj_axes.vsh',
+  'untangle_axes.fsh',
+  'untangle_axes.vsh',
+  'with_matrix.vsh',
+]
+
+foreach asset : shaders_files
+  fs.copyfile('../shaders_450' / asset, asset,
+    install: true,
+    install_dir: assets_dir / 'shaders')
+endforeach

@@ -303,26 +303,6 @@ else
 fi
 meson compile -C "$BUILDDIR"
 
-# -- Copy Assets --
-info "Copying assets into build dir..."
-
-assetRoot="$BUILDDIR/assets"
-mkdir -p "$assetRoot"
-
-for asset in shaders images geometry; do
-  if [[ "$asset" == "shaders" ]]; then
-    sourceAsset="shaders_450"
-  else
-    sourceAsset="$asset"
-  fi
-
-  assetSource="$SRCDIR/assets/$sourceAsset"
-  assetTarget="$assetRoot/$asset"
-
-  mkdir -p "$assetTarget"
-  cp -R "$assetSource"/. "$assetTarget"/
-done
-
 if $USE_CLANGD; then
   section "Setup .clangd"
   cat >".clangd" <<EOF
