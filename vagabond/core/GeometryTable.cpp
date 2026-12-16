@@ -1,19 +1,19 @@
 // vagabond
 // Copyright (C) 2019 Helen Ginn
-// 
+//
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
-// 
+//
 // Please email: vagabond @ hginn.co.uk for more details.
 
 #include "GeometryTable.h"
@@ -38,7 +38,7 @@ GeometryTable::GeometryTable()
 void GeometryTable::loadExtraGeometryFiles(std::set<std::string> &files)
 {
 	std::unique_lock<std::mutex> lock(*_mutex);
-	
+
 	for (const std::string &file : files)
 	{
 		if (_loadedFiles.count(file))
@@ -58,7 +58,7 @@ GeometryTable &GeometryTable::getAllGeometry()
 {
 	FileManager *fm = Environment::fileManager();
 	std::set<std::string> files = fm->geometryFiles();
-  files.insert(FileReader::resourcePath(
+  files.insert(FileReader::getResourcePath(
     "assets/geometry/standard_geometry.cif").string());
 
 	_loadedGeometry.loadExtraGeometries(files);
@@ -68,7 +68,7 @@ GeometryTable &GeometryTable::getAllGeometry()
 void GeometryTable::loadExtraGeometries(const std::set<std::string> &geometries)
 {
 	std::set<std::string> files = geometries;
-  files.insert(FileReader::resourcePath(
+  files.insert(FileReader::getResourcePath(
     "assets/geometry/standard_geometry.cif").string());
 
 	_loadedGeometry.loadExtraGeometryFiles(files);
@@ -76,14 +76,14 @@ void GeometryTable::loadExtraGeometries(const std::set<std::string> &geometries)
 }
 
 void GeometryTable::addGeometryLength(std::string code, std::string pName,
-                                      std::string qName, double mean, 
+                                      std::string qName, double mean,
                                       double stdev, bool link)
 {
 	GeometryMap &map = _codes[code];
-	
+
 	Value value = {mean, stdev};
 	AtomPair pair = {pName, qName};
-	
+
 	if (link)
 	{
 		_links[code].lengths[pair] = value;
@@ -98,15 +98,15 @@ void GeometryTable::addGeometryLength(std::string code, std::string pName,
 	_codes["."].lengths[pair] = value;
 }
 
-void GeometryTable::addGeometryAngle(std::string code, std::string pName, 
-                                     std::string qName, std::string rName, 
+void GeometryTable::addGeometryAngle(std::string code, std::string pName,
+                                     std::string qName, std::string rName,
                                      double mean, double stdev, bool link)
 {
 	GeometryMap &map = _codes[code];
-	
+
 	Value value = {mean, stdev};
 	AtomTriplet trio = {pName, qName, rName};
-	
+
 	if (link)
 	{
 		_links[code].angles[trio] = value;
@@ -130,13 +130,13 @@ void GeometryTable::addGeometryAngle(std::string code, std::string pName,
 	}
 }
 
-void GeometryTable::addGeometryTorsion(std::string code, std::string pName, 
-                                       std::string qName, std::string rName, 
-                                       std::string sName, double mean, 
+void GeometryTable::addGeometryTorsion(std::string code, std::string pName,
+                                       std::string qName, std::string rName,
+                                       std::string sName, double mean,
                                        double stdev, int period)
 {
 	GeometryMap &map = _codes[code];
-	
+
 	Value value = {mean, stdev};
 	AtomQuartet quartet = {pName, qName, rName, sName};
 	map.torsions[quartet] = value;
@@ -146,11 +146,11 @@ void GeometryTable::addGeometryTorsion(std::string code, std::string pName,
 }
 
 void GeometryTable::addGeometryChiral(std::string code, std::string centre,
-                                      std::string pName, std::string qName, 
+                                      std::string pName, std::string qName,
                                       std::string rName, int sign)
 {
 	GeometryMap &map = _codes[code];
-	
+
 	/* in the same direction as described */
 	AtomQuartet quartet = {centre, pName, qName, rName};
 	map.chirals[quartet] = sign;
@@ -183,7 +183,7 @@ bool GeometryTable::lengthExists(std::string code, std::string pName,
 }
 
 std::pair<double, double> GeometryTable::length(const GeometryMap &map,
-                                                std::string pName, 
+                                                std::string pName,
                                                 std::string qName) const
 {
 	AtomPair pair = {pName, qName};
@@ -199,7 +199,7 @@ std::pair<double, double> GeometryTable::length(const GeometryMap &map,
 
 std::pair<double, double> GeometryTable::length(std::string code,
                                                 std::string pName,
-                                                std::string qName, bool links) 
+                                                std::string qName, bool links)
 {
 	if (_codes.count(code))
 	{
@@ -226,8 +226,8 @@ std::pair<double, double> GeometryTable::length(std::string code,
 		return {-1, 0};
 	}
 
-	if (_filterPeptides && 
-	    (!(pName == "N" && qName == "C") && 
+	if (_filterPeptides &&
+	    (!(pName == "N" && qName == "C") &&
 	     !(pName == "C" && qName == "N")))
 	{
 		auto l = length(_codes.at("."), pName, qName);
@@ -283,7 +283,7 @@ GeometryTable::Value GeometryTable::angle_value(std::string code, std::string pN
                   std::string qName, std::string rName, bool links) const
 {
 	AtomTriplet trio = {pName, qName, rName};
-	
+
 
 	if (!links)
 	{
@@ -327,7 +327,7 @@ bool GeometryTable::torsionExists(std::string code, std::string pName,
                                   std::string sName)
 {
 	GeometryMap &map = _codes[code];
-	
+
 	AtomQuartet quartet = {pName, qName, rName, sName};
 	return (map.torsions.count(quartet) > 0);
 }
@@ -367,7 +367,7 @@ double GeometryTable::torsion_stdev(std::string code, std::string pName,
 }
 
 int GeometryTable::chirality(std::string code, std::string centre,
-                             std::string pName, std::string qName, 
+                             std::string pName, std::string qName,
                              std::string rName)
 {
 	GeometryMap &map = _codes[code];
@@ -439,17 +439,17 @@ GeometryTable::Value GeometryTable::checkAngleLinks(std::string code,
                                                std::string rName) const
 {
 	std::map<std::string, GeometryMap>::const_iterator it;
-	
+
 	for (it = _links.cbegin(); it != _links.cend(); it++)
 	{
 		std::string q = it->first;
 		bool match = linkCodeMatches(code, q);
-		
+
 		if (!match)
 		{
 			continue;
 		}
-		
+
 		const GeometryMap &map = it->second;
 		Value v = angle_value(map, pName, qName, rName);
 
@@ -462,22 +462,22 @@ GeometryTable::Value GeometryTable::checkAngleLinks(std::string code,
 	return {-1, -1};
 }
 
-std::pair<double, double> 
+std::pair<double, double>
 GeometryTable::checkLengthLinks(std::string code, std::string pName,
                                 std::string qName) const
 {
 	std::map<std::string, GeometryMap>::const_iterator it;
-	
+
 	for (it = _links.cbegin(); it != _links.cend(); it++)
 	{
 		std::string q = it->first;
 		bool match = linkCodeMatches(code, q);
-		
+
 		if (!match)
 		{
 			continue;
 		}
-		
+
 		const GeometryMap &map = it->second;
 		auto l = length(map, pName, qName);
 
@@ -493,32 +493,32 @@ GeometryTable::checkLengthLinks(std::string code, std::string pName,
 std::set<std::string> GeometryTable::allAtomNames(std::string &code)
 {
 	std::set<std::string> atoms;
-	
+
 	if (_codes.count(code) == 0)
 	{
-		throw std::runtime_error("Could not find code " + code + 
+		throw std::runtime_error("Could not find code " + code +
 		                         " in geometry tables.");
 	}
-	
+
 	const GeometryMap &map = _codes[code];
-	
+
 	for (auto it = map.lengths.begin(); it != map.lengths.end(); it++)
 	{
 		const AtomPair &ap = it->first;
 		atoms.insert(ap.p);
 		atoms.insert(ap.q);
 	}
-	
+
 	return atoms;
 }
 
-AtomGroup *GeometryTable::constructResidue(std::string code, 
+AtomGroup *GeometryTable::constructResidue(std::string code,
                                            const ResidueId &id, int *num,
                                            int terminal)
 {
 	AtomGroup *ag = new AtomGroup();
 	std::set<std::string> names = allAtomNames(code);
-	
+
 	for (const std::string &name : names)
 	{
 		if ((terminal < 1 && name == "OXT"))
@@ -530,7 +530,7 @@ AtomGroup *GeometryTable::constructResidue(std::string code,
 		ele += name[0];
 		// hacky, relying on the fact CNHOSP all have a single letter.
 		// not great.
-		
+
 		if (ele == "H")
 		{
 			continue;
@@ -544,16 +544,16 @@ AtomGroup *GeometryTable::constructResidue(std::string code,
 		a->setInitialPosition(glm::vec3(0.f), 30);
 		a->setChain("A");
 		a->setCode(code);
-		
+
 		*ag += a;
 		(*num)++;
 	}
-	
+
 	Knotter knot(ag, this);
 	knot.setDoAngles(false);
 	knot.setDoTorsions(false);
 	knot.knot();
-	
+
 	return ag;
 }
 
@@ -566,4 +566,3 @@ GeometryTable *File::geometryTable()
 
 	return _table;
 }
-

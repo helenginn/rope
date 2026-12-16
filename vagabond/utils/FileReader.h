@@ -85,7 +85,7 @@ class FileReader
 {
 
 public:
-  static std::filesystem::path resourcePath(const std::filesystem::path &filename);
+  static std::filesystem::path getResourcePath(const std::filesystem::path &filename);
   static bool file_exists(const std::string& filename);
   static std::string getPath(const std::string& filename);
   static std::string getFilename(const std::string& filename);

@@ -369,7 +369,7 @@ std::vector<std::string> FileReader::glob_pattern(const std::string &pattern)
 #endif
 }
 
-std::vector<std::string> &split(const std::string &s, char delim, std::vector<std::string> &elems) 
+std::vector<std::string> &split(const std::string &s, char delim, std::vector<std::string> &elems)
 {
 	if (s.length() == 0)
 	{
@@ -383,7 +383,7 @@ std::vector<std::string> &split(const std::string &s, char delim, std::vector<st
 	{
 		elems.push_back(item);
 	}
-	
+
 	if (s.back() == delim)
 	{
 		elems.push_back("");
@@ -401,7 +401,7 @@ void debom(std::string &name)
 {
 	if (name.size() >= 3)
 	{
-		if (name[0] == (char)0xef && name[1] == (char)0xbb 
+		if (name[0] == (char)0xef && name[1] == (char)0xbb
 		    && name[2] == (char)0xbf)
 		{
 			for (size_t i = 0; i < 3; i++)
@@ -424,7 +424,7 @@ void remove_quotes(std::string &str)
 void defenestrate(std::string &str)
 {
 	std::ostringstream ss;
-	
+
 	for (size_t i = 0; i < str.length(); i++)
 	{
 		if (str[i] != '\r')
@@ -461,8 +461,8 @@ void print_cc_diff(std::ostream *stream, double diff, int limit)
 	}
 
 	int signs = fabs(diff * 10);
-	int dir = (diff < 0);	
-	
+	int dir = (diff < 0);
+
 	if (signs > 1000)
 	{
 		signs = 1000;
@@ -483,7 +483,7 @@ void print_cc_diff(std::ostream *stream, double diff, int limit)
 	{
 		for (int j = signs; j < 20; j++)
 		{
-			*stream << " ";	
+			*stream << " ";
 		}
 	}
 }
@@ -519,7 +519,7 @@ std::string f_to_str(double val, int precision)
 std::string findNewFolder(std::string prefix)
 {
 	int count = 1;
-	
+
 	while (1)
 	{
 		std::string test = prefix + i_to_str(count);
@@ -528,7 +528,7 @@ std::string findNewFolder(std::string prefix)
 		{
 			return test;
 		}
-		
+
 		count++;
 	}
 }
@@ -625,7 +625,7 @@ std::filesystem::path FileReader::executableDirectory()
  * @throws std::runtime_error If the resource cannot be found.
  */
 std::filesystem::path
-FileReader::resourcePath(const std::filesystem::path &filename) {
+FileReader::getResourcePath(const std::filesystem::path &filename) {
   std::vector<std::filesystem::path> directories;
 
 #ifndef __EMSCRIPTEN__

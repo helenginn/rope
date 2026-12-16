@@ -36,7 +36,7 @@ void Renderable::addToVertices(glm::vec3 add)
 
 	addToVertexArray(add, &_vertices);
 	addToVertexArray(add, &_unselectedVertices);
-	
+
 	for (Renderable *r : objects())
 	{
 		r->addToVertices(add);
@@ -87,13 +87,13 @@ void Renderable::initialisePrograms()
 	}
 
 	bool old = true;
-	_program = Library::getLibrary()->getProgram(_vString, _vFile, 
+	_program = Library::getLibrary()->getProgram(_vString, _vFile,
 	                                             _fString, _fFile, old);
-	
+
 	if (!old)
 	{
 		_shaderGets->extraVariables();
-		
+
 		checkErrors("before check program");
 		Library::getLibrary()->checkProgram(_program);
 	}
@@ -127,14 +127,14 @@ void Renderable::rebindVBOBuffers()
 	glBindVertexArray(vao);
 
 	bool error = checkErrors("vertex array rebinding");
-	
+
 	if (error)
 	{
 		std::cout << "Vao: " << vao << std::endl;
 	}
 
 	checkErrors("vertex array attribute reenabling");
-	
+
 	if (!_shaderGets->buffered())
 	{
 		setupVBOBuffers();
@@ -173,7 +173,7 @@ int Renderable::vaoForContext()
 		GLuint vao = _vaoMap[_program];
 		return vao;
 	}
-	
+
 	std::unique_lock<std::mutex> buffers(_buffLock);
 	std::unique_lock<std::mutex> verts(_vertLock);
 
@@ -181,14 +181,14 @@ int Renderable::vaoForContext()
 	glGenVertexArrays(1, &vao);
 	_vaoMap[_program] = vao;
 	setupVBOBuffers();
-	
+
 	return vao;
 }
 
 void Renderable::rebufferIndexData()
 {
 	_shaderGets->rebufferIndexData();
-	
+
 	if (_gl)
 	{
 		_gl->viewChanged();
@@ -198,7 +198,7 @@ void Renderable::rebufferIndexData()
 void Renderable::rebufferVertexData()
 {
 	_shaderGets->rebufferVertexData();
-	
+
 	if (_gl)
 	{
 		_gl->viewChanged();
@@ -208,7 +208,7 @@ void Renderable::rebufferVertexData()
 void Renderable::setupVBOBuffers()
 {
 	_shaderGets->setupVBOBuffers();
-	
+
 	if (_shaderGets->buffered() && _gl)
 	{
 		_gl->viewChanged();
@@ -224,7 +224,7 @@ void Renderable::slabbing()
 {
 	float near_slab = -2;
 	float far_slab = -2;
-	
+
 	if (_gl && _usesProj)
 	{
 		_gl->getSlabs(near_slab, far_slab);
@@ -257,7 +257,7 @@ void Renderable::runProgram()
 	}
 
 	glUseProgram(_program);
-	
+
 	checkErrors("use program");
 	rebindVBOBuffers();
 	checkErrors("rebinding program");
@@ -314,12 +314,12 @@ void Renderable::runProgram()
 void Renderable::render(GLView *sender)
 {
 	_gl = sender;
-	
+
 	if (_disabled)
 	{
 		return;
 	}
-	
+
 	if (_program == 0)
 	{
 		initialisePrograms();
@@ -365,8 +365,8 @@ void Renderable::recolour(double red, double green, double blue,
 	}
 }
 
-void Renderable::resize_around_centre(double scale, glm::vec3 centre, 
-                                      bool unselected, bool realign, 
+void Renderable::resize_around_centre(double scale, glm::vec3 centre,
+                                      bool unselected, bool realign,
                                       bool recursive)
 {
 	std::vector<Vertex> &vs = (unselected ? _unselectedVertices : _vertices);
@@ -377,15 +377,15 @@ void Renderable::resize_around_centre(double scale, glm::vec3 centre,
 		pos *= scale;
 		pos += centre;
 	}
-	
+
 	if (realign)
 	{
 		_x -= centre.x; _x *= scale; _x += centre.x;
 		_y -= centre.y; _y *= scale; _y += centre.y;
 	}
-	
+
 	forceRender(true, false);
-	
+
 	if (&vs == &_vertices)
 	{
 		resized(scale);
@@ -393,12 +393,12 @@ void Renderable::resize_around_centre(double scale, glm::vec3 centre,
 
 	for (size_t i = 0; i < objectCount() && recursive; i++)
 	{
-		object(i)->resize_around_centre(scale, centre, unselected, 
+		object(i)->resize_around_centre(scale, centre, unselected,
 		                                realign, recursive);
 	}
 }
 
-void Renderable::resize(double scale, bool unselected, 
+void Renderable::resize(double scale, bool unselected,
                         bool realign, bool recursive)
 {
 	glm::vec3 centre = centroid();
@@ -410,7 +410,7 @@ double Renderable::averageRadius()
 {
 	glm::vec3 centre = centroid();
 	double all = 0;
-	
+
 	for (size_t i = 0; i < _vertices.size(); i++)
 	{
 		glm::vec3 &pos = _vertices[i].pos;
@@ -418,7 +418,7 @@ double Renderable::averageRadius()
 		double length = glm::length(pos);
 		all += length;
 	}
-	
+
 	all /= (double)_vertices.size();
 	return all;
 }
@@ -429,19 +429,19 @@ double Renderable::envelopeRadius()
 	double longest = 0;
 
 	glm::vec3 centre = centroid();
-	
+
 	for (size_t i = 0; i < _vertices.size(); i++)
 	{
 		glm::vec3 &pos = _vertices[i].pos;
 		pos -= centre;
 		double sqlength = glm::dot(pos, pos);
-		
+
 		if (sqlength > longest)
 		{
 			longest = sqlength;
 		}
 	}
-	
+
 	return sqrt(longest);
 }
 
@@ -461,7 +461,7 @@ glm::vec3 Renderable::centroid()
 {
 	glm::vec3 sum = glm::vec3(0, 0, 0);
 	float count = 0;
-	
+
 	if (_vertices.size() == 0)
 	{
 		for (size_t i = 0; i < objectCount(); i++)
@@ -481,9 +481,9 @@ glm::vec3 Renderable::centroid()
 		sum += _vertices[i].pos;
 		count++;
 	}
-	
+
 	sum /= count;
-	
+
 	return sum;
 }
 
@@ -573,7 +573,7 @@ void Renderable::reorderIndices()
 	}
 
 	_temp.resize(_indices.size() / 3);
-	
+
 	int count = 0;
 	for (size_t i = 0; i < _indices.size(); i+=3)
 	{
@@ -592,7 +592,7 @@ void Renderable::reorderIndices()
 		_temp[count].index[2] = _indices[i + 2];
 		count++;
 	}
-	
+
 	if (_backToFront)
 	{
 		std::sort(_temp.begin(), _temp.end(), index_behind_index);
@@ -621,12 +621,12 @@ bool nPolygon(glm::vec3 point, glm::vec3 *vs, int n)
 	bool c = false;
 	int a = (n + 1) % 3;
 	int b = (n + 2) % 3;
-	
-	for (int i = 0, j = 2; i < 3; j = i++) 
+
+	for (int i = 0, j = 2; i < 3; j = i++)
 	{
 		if (((vs[i][b] > point[b]) != (vs[j][b] > point[b]))
 		    && (point[a] < (vs[j][a] - vs[i][a]) * (point[b] - vs[i][b])
-		    / (vs[j][b] - vs[i][b]) + vs[i][a])) 
+		    / (vs[j][b] - vs[i][b]) + vs[i][a]))
 		{
 			c = !c;
 		}
@@ -638,7 +638,7 @@ bool nPolygon(glm::vec3 point, glm::vec3 *vs, int n)
 bool Renderable::intersectsRay(double x, double y, double *z)
 {
 	RaySearch type = _searchType;
-	
+
 	if (type == Default && _renderType == GL_TRIANGLES)
 	{
 		type = SearchPlane;
@@ -656,7 +656,7 @@ bool Renderable::intersectsRay(double x, double y, double *z)
 	{
 		return (intersectsPoint(x, y, z) >= 0);
 	}
-	
+
 	return false;
 }
 
@@ -665,17 +665,17 @@ int Renderable::intersectsPoint(double x, double y, double *z)
 	glm::vec3 target = glm::vec3(x, y, 0);
 	const float tol = 0.01;
 	int idx = -1;
-	
+
 	for (size_t i = 0; i < _vertices.size(); i++)
 	{
 		glm::vec4 pos = glm::vec4(_vertices[i].pos, 1.);
-		
+
 		if (_usesProj)
 		{
 			pos = _proj * _model * pos;
 			pos /= pos[3];
 		}
-		
+
 		if (pos.x < x - tol || pos.x >= x + tol ||
 		    pos.y < y - tol || pos.y >= y + tol)
 		{
@@ -696,7 +696,7 @@ int Renderable::intersectsPoint(double x, double y, double *z)
 bool Renderable::intersectsPolygon(double x, double y, double *z)
 {
 	glm::vec3 target = glm::vec3(x, y, 0);
-	
+
 	for (size_t i = 0; i < _indices.size(); i += 3)
 	{
 		glm::vec3 projs[3];
@@ -714,7 +714,7 @@ bool Renderable::intersectsPolygon(double x, double y, double *z)
 			return true;
 		}
 	}
-	
+
 	return false;
 }
 
@@ -728,15 +728,15 @@ bool Renderable::polygonIncludes(glm::vec3 point, GLuint *trio)
 	double xmin = std::min(std::min(vs[0].x, vs[1].x), vs[2].x);
 	double ymin = std::min(std::min(vs[0].y, vs[1].y), vs[2].y);
 	double zmin = std::min(std::min(vs[0].z, vs[1].z), vs[2].z);
-	
+
 	double xmax = std::max(std::max(vs[0].x, vs[1].x), vs[2].x);
 	double ymax = std::max(std::max(vs[0].y, vs[1].y), vs[2].y);
 	double zmax = std::max(std::max(vs[0].z, vs[1].z), vs[2].z);
-	
+
 	double zdiff = zmax - zmin;
 	double ydiff = ymax - ymin;
 	double xdiff = xmax - xmin;
-	
+
 	if (zdiff < ydiff && zdiff < xdiff)
 	{
 		return nPolygon(point, (glm::vec3 *)vs, 2);
@@ -759,7 +759,7 @@ void Renderable::boundaries(glm::vec3 *min, glm::vec3 *max)
 	for (size_t i = 0; i < _vertices.size(); i++)
 	{
 		Vertex &v = _vertices[i];
-		
+
 		for (size_t j = 0; j < 3; j++)
 		{
 			if (v.pos[j] < (*min)[j])
@@ -780,7 +780,7 @@ void Renderable::changeMidPoint(double x, double y)
 	glm::vec4 pos = glm::vec4(centroid(), 1.0);
 
 	glm::vec4 model = _proj * _model * pos;
-	
+
 	double newx = model[3] * x / _proj[0][0];
 	double newy = model[3] * y / _proj[1][1];
 	glm::vec3 move = glm::vec3(newx - model.x, newy - model.y, 0);
@@ -790,7 +790,7 @@ void Renderable::changeMidPoint(double x, double y)
 	glm::vec3 newpos = rot * move;
 
 	addToVertices(newpos);
-	
+
 }
 
 void Renderable::setSelectable(bool selectable)
@@ -815,7 +815,7 @@ void Renderable::setHighlighted(bool selected)
 		recolour(0.2, 0.2, 0.2);
 		resize(_selectionResize, false, false, false);
 	}
-	
+
 	if (_selected && !selected)
 	{
 		_vertices = _unselectedVertices;
@@ -888,7 +888,7 @@ void Renderable::setPosition(glm::vec3 pos)
 
 	glm::vec3 diff = pos - p;
 	addToVertices(diff);
-	
+
 	positionChanged();
 }
 
@@ -936,7 +936,7 @@ void Renderable::setShaderFile(std::string file, std::string *location,
 	*fLoc = file;
 	try
 	{
-    auto path = FileReader::resourcePath(file);
+    auto path = FileReader::getResourcePath(file);
 		file = FileReader::get_file_contents(path.string());
 		*location = file;
 	}
@@ -965,7 +965,7 @@ void Renderable::maximalDim(double *min, double *max, int dim, bool recursive)
 	for (size_t i = 0; i < _vertices.size(); i++)
 	{
 		float &f = _vertices[i].pos[dim];
-		
+
 		if (f != f)
 		{
 			continue;
@@ -981,7 +981,7 @@ void Renderable::maximalDim(double *min, double *max, int dim, bool recursive)
 			*min = f;
 		}
 	}
-	
+
 	for (size_t i = 0; i < objectCount() && recursive; i++)
 	{
 		object(i)->maximalDim(min, max, dim, recursive);
@@ -992,14 +992,14 @@ double Renderable::maximalHeight()
 {
 	double max = -FLT_MAX;
 	double min = FLT_MAX;
-	
+
 	maximalDim(&min, &max, 1, true);
-	
+
 	if (max == -FLT_MAX || min == FLT_MAX)
 	{
 		return 0;
 	}
-	
+
 	return max - min;
 }
 
@@ -1007,14 +1007,14 @@ double Renderable::maximalWidth()
 {
 	double max = -FLT_MAX;
 	double min = FLT_MAX;
-	
+
 	maximalDim(&min, &max, 0, true);
-	
+
 	if (max == -FLT_MAX || min == FLT_MAX)
 	{
 		return 0;
 	}
-	
+
 	return max - min;
 }
 
@@ -1024,10 +1024,10 @@ void Renderable::appendObject(Renderable *object)
 	int add = _vertices.size();
 	_vertices.reserve(_vertices.size() + object->vertexCount());
 	_indices.reserve(_indices.size() + object->indexCount());
-	
+
 	_vertices.insert(_vertices.end(), object->_vertices.begin(),
 	                 object->_vertices.end());
-	
+
 	for (size_t i = 0; i < object->_indices.size(); i++)
 	{
 		long idx = object->_indices[i] + add;
@@ -1035,27 +1035,27 @@ void Renderable::appendObject(Renderable *object)
 	}
 }
 
-glm::vec3 Renderable::rayTraceToPlane(glm::vec3 point, GLuint *trio, 
+glm::vec3 Renderable::rayTraceToPlane(glm::vec3 point, GLuint *trio,
                                       glm::vec3 dir, bool *backwards)
 {
 	glm::vec3 vs[3];
-	vs[0] = _vertices[trio[0]].pos; 
+	vs[0] = _vertices[trio[0]].pos;
 	vs[1] = _vertices[trio[1]].pos;
 	vs[2] = _vertices[trio[2]].pos;
 
 	glm::vec3 diff1 = vs[1] - vs[0];
 	glm::vec3 diff2 = vs[2] - vs[0];
 	glm::vec3 cross = glm::cross(diff1, diff2);
-	cross = glm::normalize(cross); 
-	
+	cross = glm::normalize(cross);
+
 	double denom = glm::dot(dir, cross);
 	glm::vec3 subtract = vs[0] - point;
 	double nom = glm::dot(subtract, cross);
 	double d = nom / denom;
-	
+
 	dir *= d;
 	point += dir;
-	
+
 	*backwards = (d < 0);
 	return point;
 }
@@ -1068,7 +1068,7 @@ double Renderable::intersects(glm::vec3 pos, glm::vec3 dir)
 	{
 		bool back = false;
 		glm::vec3 intersect = rayTraceToPlane(pos, &_indices[i], dir, &back);
-		
+
 		if (back)
 		{
 			continue;
@@ -1086,19 +1086,19 @@ double Renderable::intersects(glm::vec3 pos, glm::vec3 dir)
 			c -= pos;
 
 			double l = glm::length(c);
-			
+
 			if (l < closest)
 			{
 				closest = l;
 			}
 		}
 	}
-	
+
 	if (closest == FLT_MAX)
 	{
 		return -1;
 	}
-	
+
 	return closest;
 }
 
@@ -1108,7 +1108,7 @@ glm::mat4x4 Renderable::model()
 	{
 		return glm::mat4(1.);
 	}
-	
+
 	return _model;
 }
 
@@ -1118,7 +1118,7 @@ glm::mat4x4 Renderable::projection()
 	{
 		return glm::mat4(1.);
 	}
-	
+
 	return _proj;
 }
 
@@ -1144,7 +1144,7 @@ void Renderable::calculateNormals(bool already_locked)
 	{
 		_vertices[i].normal = glm::vec3(0.);
 	}
-	
+
 	for (size_t i = 0; i < _indices.size(); i += 3)
 	{
 		glm::vec3 &pos1 = _vertices[_indices[i+0]].pos;
@@ -1156,13 +1156,13 @@ void Renderable::calculateNormals(bool already_locked)
 
 		glm::vec3 cross = glm::cross(diff31, diff21);
 		cross = glm::normalize(cross);
-		
+
 		if (!is_glm_vec_sane(cross))
 		{
 			continue;
 		}
-		
-		/* Normals */					
+
+		/* Normals */
 		for (int j = 0; j < 3; j++)
 		{
 			_vertices[_indices[i + j]].normal += cross;
@@ -1182,7 +1182,7 @@ void Renderable::triangulate()
 	{
 		return;
 	}
-	
+
 	std::unique_lock<std::mutex> lock(_vertLock);
 
 	std::map<std::pair<GLuint, GLuint>, GLuint> lines;
@@ -1198,7 +1198,7 @@ void Renderable::triangulate()
 			int ij1 = i + ((j + 1) % 3);
 			int min = std::min(_indices[ij], _indices[ij1]);
 			int max = std::max(_indices[ij], _indices[ij1]);
-			
+
 			std::pair<GLuint, GLuint> pair = std::make_pair(min, max);
 
 			lines[pair] = 1;
@@ -1210,43 +1210,43 @@ void Renderable::triangulate()
 		std::pair<GLuint, GLuint> pair = linesit->first;
 		GLuint front = pair.first;
 		GLuint back = pair.second;
-		
-		Vertex v = _vertices[front]; 
+
+		Vertex v = _vertices[front];
 		glm::vec3 &v1 = v.pos;
 		glm::vec3 v2 = _vertices[back].pos;
 		double x = (v.tex[0] + _vertices[back].tex[0]) / 2;
 		double y = (v.tex[1] + _vertices[back].tex[1]) / 2;
-		
+
 		v1 += v2;
 		v1 *= 0.5;
-		
+
 		v.tex[0] = x;
 		v.tex[1] = y;
-		
+
 		_vertices.push_back(v);
 		newVs[front][back] = _vertices.size() - 1;
 		newVs[back][front] = _vertices.size() - 1;
 	}
-	
+
 	size_t idxSize = _indices.size();
 	for (size_t i = 0; i < idxSize; i += 3)
 	{
 		GLuint i1 = _indices[i];
 		GLuint i2 = _indices[i + 1];
 		GLuint i3 = _indices[i + 2];
-		
+
 		GLuint i12 = newVs[i1][i2];
 		GLuint i13 = newVs[i1][i3];
 		GLuint i23 = newVs[i2][i3];
-		
+
 		_indices[i+1] = i12;
 		_indices[i+2] = i13;
-		
+
 		addIndices(i13, i12, i23);
 		addIndices(i13, i23, i3);
 		addIndices(i23, i12, i2);
 	}
-	
+
 	calculateNormals(true);
 }
 
@@ -1264,12 +1264,12 @@ void Renderable::setArbitrary(double x, double y, Alignment a)
 
 	double heightmult = (a & Top ? 1 : (a & Bottom ? -1 : 0));
 	yf += heightmult * maximalHeight() / 2;
-	
+
 	if (xf != xf) xf = 0;
 	if (yf != yf) yf = 0;
 
 	setPosition(glm::vec3(xf, -yf, 0));
-	
+
 	for (size_t i = 0; i < objectCount(); i++)
 	{
 		object(i)->addAlign(dx, dy);
@@ -1329,7 +1329,7 @@ void Renderable::setHover(Renderable *hover, float hover_point)
 		setSelectable(false);
 		return;
 	}
-	
+
 	if (hover == nullptr)
 	{
 		return;
@@ -1347,7 +1347,7 @@ void Renderable::setHover(Renderable *hover, float hover_point)
 
 	glm::vec3 min, max;
 	_hover->boundaries(&min, &max);
-	
+
 	hy = _y - hover_point - (max.y - min.y) / 2;
 
 	_hover->setAlignXY(_align, hx, hy);
@@ -1361,7 +1361,7 @@ void Renderable::forceRender(bool vert, bool idx)
 	{
 		_objects[i]->forceRender(vert, idx);
 	}
-	
+
 	if (!_shaderGets->buffered())
 	{
 		return;
@@ -1375,7 +1375,7 @@ void Renderable::forceRender(bool vert, bool idx)
 	{
 		_forceIndices = true;
 	}
-	
+
 }
 
 void Renderable::unMouseOver()
@@ -1389,7 +1389,7 @@ void Renderable::unMouseOver()
 void Renderable::setDelegate(Renderable *r)
 {
 	_delegate = r;
-	
+
 	for (int i = 0; i < objectCount(); i++)
 	{
 		object(i)->setDelegate(r);

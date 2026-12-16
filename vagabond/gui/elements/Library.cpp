@@ -1,19 +1,19 @@
 // snow
 // Copyright (C) 2019 Helen Ginn
-// 
+//
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
-// 
+//
 // Please email: vagabond @ hginn.co.uk for more details.
 
 #include <vagabond/utils/FileReader.h>
@@ -60,10 +60,10 @@ GLuint Library::getTexture(std::string filename, int *w, int *h,
 	}
 
 	GLuint tex = loadSurface(image, filename, wrap);
-	
+
 	_widths[tex] = image->w;
 	_heights[tex] = image->h;
-	
+
 	if (w != NULL)
 	{
 		*w = image->w;
@@ -82,9 +82,9 @@ SDL_Surface *Library::loadImage(std::string filename) {
 
   try
   {
-    path = FileReader::resourcePath(filename).string();
+    path = FileReader::getResourcePath(filename).string();
   }
-  catch (const std::runtime_error &err) 
+  catch (const std::runtime_error &err)
   {
     std::cerr << err.what() << std::endl;
     return nullptr;
@@ -116,8 +116,8 @@ GLuint Library::bindBytes(unsigned char *bytes, int w, int h)
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); 
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);  
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
 	registerTexture("", texid, w, h);
 
@@ -130,9 +130,9 @@ GLuint Library::loadText(std::string text, int *w, int *h, Font::Type type)
 	{
 		text = " ";
 	}
-	
+
 	std::string t = "";
-	
+
 	switch (type)
 	{
 		case Font::Thin:
@@ -152,14 +152,14 @@ GLuint Library::loadText(std::string text, int *w, int *h, Font::Type type)
 
 	png_byte *bytes = nullptr;
 	TextManager::text_malloc(&bytes, text, w, h, type);
-	
+
 	/* just get the width/height sorted for tests */
 	if (!Window::hasContext())
 	{
 		TextManager::text_free(&bytes);
 		return 0;
 	}
-	
+
 	GLuint texid = bindBytes(bytes, *w, *h);
 
 	TextManager::text_free(&bytes);
@@ -185,20 +185,20 @@ GLuint Library::loadSurface(SDL_Surface *image, std::string filename,
 		myform = GL_RGB;
 	}
 #endif
-	
+
 	glTexImage2D(GL_TEXTURE_2D, 0, intform, image->w, image->h,
 	             0, myform, GL_UNSIGNED_BYTE, image->pixels);
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	
+
 	GLint wrap_param = wrap ? GL_REPEAT : GL_CLAMP_TO_EDGE;
 
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap_param); 
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap_param);  
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap_param);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap_param);
 
 	registerTexture(filename, texid, image->w, image->h);
-	
+
 	return texid;
 }
 
@@ -265,12 +265,12 @@ bool Library::hasTexture(std::string key, GLuint &id, int *w, int *h)
 
 		return true;
 	}
-	
+
 	if (key.length() > 0)
 	{
 		_counts[_textures[key]]++;
 	}
-			
+
 	return false;
 }
 
@@ -292,7 +292,7 @@ void Library::registerTexture(std::string key, GLuint &id, int w, int h)
 GLuint addShaderFromString(GLuint program, GLenum type, std::string str)
 {
 	GLint length = str.length();
-	
+
 	if (length == 0)
 	{
 		return 0;
@@ -301,7 +301,7 @@ GLuint addShaderFromString(GLuint program, GLenum type, std::string str)
 	const char *cstr = str.c_str();
 	GLuint shader = glCreateShader(type);
 	bool error = checkErrors("create shader");
-	
+
 	if (error)
 	{
 		switch (type)
@@ -309,11 +309,11 @@ GLuint addShaderFromString(GLuint program, GLenum type, std::string str)
 			case GL_GEOMETRY_SHADER:
 			std::cout <<  "geometry" << std::endl;
 			break;
-			
+
 			case GL_VERTEX_SHADER:
 			std::cout <<  "vertex" << std::endl;
 			break;
-			
+
 			case GL_FRAGMENT_SHADER:
 			std::cout <<  "fragment" << std::endl;
 
@@ -325,7 +325,7 @@ GLuint addShaderFromString(GLuint program, GLenum type, std::string str)
 
 	glShaderSource(shader, 1, &cstr, &length);
 	checkErrors("sourcing shader");
-	
+
 	glCompileShader(shader);
 	checkErrors("compiling shader");
 
@@ -370,12 +370,12 @@ GLuint Library::makeProgram(std::string vString, std::string vFile,
 
 	addShaderFromString(program, GL_VERTEX_SHADER, vString);
 	checkErrors("adding vshader");
-	
+
 	addShaderFromString(program, GL_FRAGMENT_SHADER, fString);
 	checkErrors("adding fshader");
 
 	_shaderCounts[program]++;
-	
+
 	return program;
 }
 
@@ -412,7 +412,7 @@ GLuint Library::getProgram(std::string vString, std::string vFile,
 	ShaderDuo duo;
 	duo.v = vFile;
 	duo.f = fFile;
-	
+
 	if (_duos.count(duo))
 	{
 		GLuint program = _duos[duo];
@@ -432,12 +432,12 @@ void Library::endProgram(std::string vFile, std::string fFile)
 	ShaderDuo duo;
 	duo.v = vFile;
 	duo.f = fFile;
-	
+
 	if (_duos.count(duo))
 	{
 		GLuint program = _duos[duo];
 		_shaderCounts[program]--;
-		
+
 		if (_shaderCounts[program] == 0)
 		{
 			glDeleteProgram(program);
@@ -445,7 +445,7 @@ void Library::endProgram(std::string vFile, std::string fFile)
 			GLsizei count;
 			GLuint shaders[3];
 			glGetAttachedShaders(program, 3, &count, shaders);
-			
+
 			for (size_t i = 0; i < count; i++)
 			{
 				glDeleteShader(shaders[i]);
@@ -456,4 +456,3 @@ void Library::endProgram(std::string vFile, std::string fFile)
 		}
 	}
 }
-

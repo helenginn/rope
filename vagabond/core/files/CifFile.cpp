@@ -15,7 +15,7 @@
 
 using namespace gemmi::cif;
 
-std::string CifFile::macroHeaders[] = 
+std::string CifFile::macroHeaders[] =
 {
 	"_atom_site.group_pdb",         /* e.g. ATOM or HETATM */
 	"_atom_site.id",                /* atom number */
@@ -32,51 +32,51 @@ std::string CifFile::macroHeaders[] =
 	""
 };
 
-std::string CifFile::ignoreChirals[] = 
+std::string CifFile::ignoreChirals[] =
 {
 	"_ignore_chirals.atom_id", ""
 };
 
-std::string CifFile::compCoreHeaders[] = 
+std::string CifFile::compCoreHeaders[] =
 {
 	"_chem_comp_atom.comp_id", "_chem_comp_atom.x",
 	"_chem_comp_atom.y", "_chem_comp_atom.z",
-	"_chem_comp_atom.atom_id", "_chem_comp_atom.type_symbol", 
+	"_chem_comp_atom.atom_id", "_chem_comp_atom.type_symbol",
 	""
 };
 
-std::string CifFile::compHeaders[] = 
+std::string CifFile::compHeaders[] =
 {
 	"_chem_comp_atom.comp_id", "_chem_comp_atom.x",
 	"_chem_comp_atom.y", "_chem_comp_atom.z",
-	"_chem_comp_atom.atom_id", "_chem_comp_atom.type_symbol", 
+	"_chem_comp_atom.atom_id", "_chem_comp_atom.type_symbol",
 	"_chem_comp_atom.backbone_type", ""
 };
 
-std::string CifFile::angleHeaders[] = 
+std::string CifFile::angleHeaders[] =
 {
-	"_chem_comp_angle.comp_id", "_chem_comp_angle.atom_id_1", 
-	"_chem_comp_angle.atom_id_2", "_chem_comp_angle.atom_id_3", 
+	"_chem_comp_angle.comp_id", "_chem_comp_angle.atom_id_1",
+	"_chem_comp_angle.atom_id_2", "_chem_comp_angle.atom_id_3",
 	"_chem_comp_angle.value_angle", "_chem_comp_angle.value_angle_esd", ""
 };
 
 
-std::string CifFile::torsionHeaders[] = 
+std::string CifFile::torsionHeaders[] =
 {
-		"_chem_comp_tor.comp_id", "_chem_comp_tor.atom_id_1", 
-		"_chem_comp_tor.atom_id_2", "_chem_comp_tor.atom_id_3", 
+		"_chem_comp_tor.comp_id", "_chem_comp_tor.atom_id_1",
+		"_chem_comp_tor.atom_id_2", "_chem_comp_tor.atom_id_3",
 		"_chem_comp_tor.atom_id_4", "_chem_comp_tor.value_angle",
 		"_chem_comp_tor.value_angle_esd", "_chem_comp_tor.period", ""
 };
 
-std::string CifFile::lengthHeaders[] = 
+std::string CifFile::lengthHeaders[] =
 {
-	"_chem_comp_bond.comp_id", "_chem_comp_bond.atom_id_1", 
-	"_chem_comp_bond.atom_id_2", "_chem_comp_bond.value_dist", 
+	"_chem_comp_bond.comp_id", "_chem_comp_bond.atom_id_1",
+	"_chem_comp_bond.atom_id_2", "_chem_comp_bond.value_dist",
 	"_chem_comp_bond.value_dist_esd", ""
 };
 
-std::string CifFile::reflHeaders[] = 
+std::string CifFile::reflHeaders[] =
 {
 	"_refln.index_h",
 	"_refln.index_k",
@@ -88,19 +88,19 @@ std::string CifFile::reflHeaders[] =
 	""
 };
 
-std::string CifFile::groupSymbolKeys[] = 
+std::string CifFile::groupSymbolKeys[] =
 {
 	"_symmetry.space_group_name_H-M",
 	""
 };
 
-std::string CifFile::intTableKeys[] = 
+std::string CifFile::intTableKeys[] =
 {
 	"_symmetry.Int_Tables_number",
 	""
 };
 
-std::string CifFile::unitCellKeys[] = 
+std::string CifFile::unitCellKeys[] =
 {
 	"_cell.length_a",
 	"_cell.length_b",
@@ -157,10 +157,10 @@ void CifFile::parse()
 {
 	geometryTable();
 	parseFileContents(_filename);
-	
+
 	if (_knot != KnotNone && _macroAtoms->size() > 0)
 	{
-    parseFileContents(FileReader::resourcePath(
+    parseFileContents(FileReader::getResourcePath(
         "assets/geometry/standard_geometry.cif").string());
 	}
 
@@ -168,7 +168,7 @@ void CifFile::parse()
 	{
 		AtomGroup *ptr = (_macroAtoms->size() == 0 ? _compAtoms : _macroAtoms);
 		Knotter knotter(ptr, geometryTable());
-		
+
 		if (_knot == KnotAngles)
 		{
 			knotter.setDoTorsions(false);
@@ -203,12 +203,12 @@ void CifFile::processLoop(Loop &loop)
 	{
 		return;
 	}
-	
+
 	if (processLoopAsLengthLinks(loop))
 	{
 		return;
 	}
-	
+
 	if (processLoopAsAngleLinks(loop))
 	{
 		return;
@@ -243,7 +243,7 @@ bool CifFile::identifyHeader(Loop &loop, std::string headers[])
 		{
 			break;
 		}
-		
+
 		bool found = false;
 		for (size_t j = 0; j < loop.tags.size(); j++)
 		{
@@ -255,13 +255,13 @@ bool CifFile::identifyHeader(Loop &loop, std::string headers[])
 				found = true;
 			}
 		}
-		
+
 		if (!found)
 		{
 			return false;
 		}
 	}
-	
+
 	return true;
 
 }
@@ -274,7 +274,7 @@ bool CifFile::identifyPairs(Document &doc, std::string keys[])
 		{
 			break;
 		}
-		
+
 		bool found = false;
 
 		for (size_t k = 0; k < doc.blocks.size(); k++)
@@ -317,7 +317,7 @@ bool CifFile::identifyHeader(Document &doc, std::string headers[])
 			{
 				Loop &loop = contents.items[i].loop;
 				bool found = identifyHeader(loop, headers);
-				
+
 				if (found)
 				{
 					return true;
@@ -364,7 +364,7 @@ bool CifFile::getHeaders(Loop &loop, std::string *headers, int *indices,
 			found = false;
 		}
 	}
-	
+
 	return found;
 }
 
@@ -377,26 +377,26 @@ bool CifFile::processLoopAsChirals(Loop &loop)
 	int &id2_idx = idxs[3];
 	int &id3_idx = idxs[4];
 	int &sign_idx = idxs[5];
-	
-	std::string headers[] = 
+
+	std::string headers[] =
 	{
 		"_chem_comp_chir.comp_id", "_chem_comp_chir.atom_id_centre",
 		"_chem_comp_chir.atom_id_1", "_chem_comp_chir.atom_id_2",
 		"_chem_comp_chir.atom_id_3", "_chem_comp_chir.volume_sign"
 	};
-	
+
 	if (!getHeaders(loop, headers, idxs, 6))
 	{
 		return false;
 	}
-	
+
 	for (size_t i = 0; i < loop.values.size(); i += loop.tags.size())
 	{
 		if (_code.length() && loop.values[i + code_idx] != _code)
 		{
 			continue;
 		}
-		
+
 		std::string code = loop.values[i + code_idx];
 		std::string centre = loop.values[i + ctr_idx];
 		std::string p = loop.values[i + id1_idx];
@@ -417,7 +417,7 @@ bool CifFile::processLoopAsChirals(Loop &loop)
 
 		_table->addGeometryChiral(code, centre, p, q, r, sign);
 	}
-	
+
 	return true;
 }
 
@@ -431,19 +431,19 @@ bool CifFile::processLoopAsCompAtoms(Loop &loop)
 	int &atom_name_idx = idxs[4];
 	int &ele_idx = idxs[5];
 	int &backbone_idx = idxs[6];
-	
+
 	if (!getHeaders(loop, compHeaders, idxs, 6, 7))
 	{
 		return false;
 	}
-	
+
 	for (size_t i = 0; i < loop.values.size(); i += loop.tags.size())
 	{
 		if (_code.length() && loop.values[i + code_idx] != _code)
 		{
 			continue;
 		}
-		
+
 		std::string code = loop.values[i + code_idx];
 		glm::vec3 pos = glm::vec3(0.);
 		pos.x = as_number(loop.values[i + x_idx]);
@@ -460,12 +460,12 @@ bool CifFile::processLoopAsCompAtoms(Loop &loop)
 		a->setAtomNum(_atomNum);
 		a->setInitialPosition(pos, 30);
 		a->setCode(code);
-		
+
 		if (backbone_idx >= 0)
 		{
 			const std::string &str = loop.values[i + backbone_idx];
 			BackboneType type = NoOverride;
-			
+
 			if (str == "main")
 			{
 				type = MainChainType;
@@ -482,14 +482,14 @@ bool CifFile::processLoopAsCompAtoms(Loop &loop)
 			{
 				type = ReporterType;
 			}
-			
+
 			geometryTable()->setBackboneType(code + ":" + name, type);
 		}
 
 		_atomNum++;
 		_compAtoms->add(a);
 	}
-	
+
 	return true;
 }
 
@@ -502,26 +502,26 @@ bool CifFile::processLoopAsAngles(Loop &loop)
 	int &id3_idx = idxs[3];
 	int &angle_idx = idxs[4];
 	int &dev_idx = idxs[5];
-	
-	std::string headers[] = 
+
+	std::string headers[] =
 	{
-		"_chem_comp_angle.comp_id", "_chem_comp_angle.atom_id_1", 
-		"_chem_comp_angle.atom_id_2", "_chem_comp_angle.atom_id_3", 
+		"_chem_comp_angle.comp_id", "_chem_comp_angle.atom_id_1",
+		"_chem_comp_angle.atom_id_2", "_chem_comp_angle.atom_id_3",
 		"_chem_comp_angle.value_angle", "_chem_comp_angle.value_angle_esd"
 	};
-	
+
 	if (!getHeaders(loop, headers, idxs, 6))
 	{
 		return false;
 	}
-	
+
 	for (size_t i = 0; i < loop.values.size(); i += loop.tags.size())
 	{
 		if (_code.length() && loop.values[i + code_idx] != _code)
 		{
 			continue;
 		}
-		
+
 		std::string code = loop.values[i + code_idx];
 		std::string p = loop.values[i + id1_idx];
 		std::string q = loop.values[i + id2_idx];
@@ -534,7 +534,7 @@ bool CifFile::processLoopAsAngles(Loop &loop)
 
 		_table->addGeometryAngle(code, p, q, r, angle, dev);
 	}
-	
+
 	return true;
 }
 
@@ -547,11 +547,11 @@ bool CifFile::processLoopAsAngleLinks(Loop &loop)
 	int &angle_idx = idxs[3];
 	int &dev_idx = idxs[4];
 	int &link_idx = idxs[5];
-	
-	std::string headers[] = 
+
+	std::string headers[] =
 	{
-		"_chem_link_angle.atom_id_1", "_chem_link_angle.atom_id_2", 
-		"_chem_link_angle.atom_id_3", "_chem_link_angle.value_angle", 
+		"_chem_link_angle.atom_id_1", "_chem_link_angle.atom_id_2",
+		"_chem_link_angle.atom_id_3", "_chem_link_angle.value_angle",
 		"_chem_link_angle.value_angle_esd", "_chem_link_angle.link_id"
 	};
 
@@ -559,7 +559,7 @@ bool CifFile::processLoopAsAngleLinks(Loop &loop)
 	{
 		return false;
 	}
-	
+
 	for (size_t i = 0; i < loop.values.size(); i += loop.tags.size())
 	{
 		std::string p = loop.values[i + id1_idx];
@@ -571,7 +571,7 @@ bool CifFile::processLoopAsAngleLinks(Loop &loop)
 		float angle = as_number(loop.values[i + angle_idx]);
 		float dev = as_number(loop.values[i + dev_idx]);
 		std::string link_code = loop.values[i + link_idx];
-		
+
 		for (size_t j = 0; j < link_code.size(); j++)
 		{
 			if (link_code[j] == '\"')
@@ -583,7 +583,7 @@ bool CifFile::processLoopAsAngleLinks(Loop &loop)
 
 		_table->addGeometryAngle(link_code, p, q, r, angle, dev, true);
 	}
-	
+
 	return true;
 }
 
@@ -595,19 +595,19 @@ bool CifFile::processLoopAsLengthLinks(Loop &loop)
 	int &dist_idx = idxs[2];
 	int &dev_idx = idxs[3];
 	int &link_idx = idxs[4];
-	
-	std::string headers[] = 
+
+	std::string headers[] =
 	{
-		"_chem_link_bond.atom_id_1", "_chem_link_bond.atom_id_2", 
+		"_chem_link_bond.atom_id_1", "_chem_link_bond.atom_id_2",
 		"_chem_link_bond.value_dist", "_chem_link_bond.value_dist_esd",
 		"_chem_link_bond.link_id"
 	};
-	
+
 	if (!getHeaders(loop, headers, idxs, 5))
 	{
 		return false;
 	}
-	
+
 	for (size_t i = 0; i < loop.values.size(); i += loop.tags.size())
 	{
 		std::string p = loop.values[i + id1_idx];
@@ -617,7 +617,7 @@ bool CifFile::processLoopAsLengthLinks(Loop &loop)
 		float length = as_number(loop.values[i + dist_idx]);
 		float dev = as_number(loop.values[i + dev_idx]);
 		std::string link_code = loop.values[i + link_idx];
-		
+
 		for (size_t j = 0; j < link_code.size(); j++)
 		{
 			if (link_code[j] == '\"')
@@ -629,7 +629,7 @@ bool CifFile::processLoopAsLengthLinks(Loop &loop)
 
 		_table->addGeometryLength(link_code, p, q, length, dev, true);
 	}
-	
+
 	return true;
 }
 
@@ -641,19 +641,19 @@ bool CifFile::processLoopAsLengths(Loop &loop)
 	int &id2_idx = idxs[2];
 	int &dist_idx = idxs[3];
 	int &dev_idx = idxs[4];
-	
+
 	if (!getHeaders(loop, lengthHeaders, idxs, 5))
 	{
 		return false;
 	}
-	
+
 	for (size_t i = 0; i < loop.values.size(); i += loop.tags.size())
 	{
 		if (_code.length() && loop.values[i + code_idx] != _code)
 		{
 			continue;
 		}
-		
+
 		std::string code = loop.values[i + code_idx];
 		std::string p = loop.values[i + id1_idx];
 		std::string q = loop.values[i + id2_idx];
@@ -664,7 +664,7 @@ bool CifFile::processLoopAsLengths(Loop &loop)
 
 		_table->addGeometryLength(code, p, q, length, dev);
 	}
-	
+
 	return true;
 }
 
@@ -679,7 +679,7 @@ bool CifFile::processLoopAsTorsions(Loop &loop)
 	int &angle_idx = idxs[5];
 	int &dev_idx = idxs[6];
 	int &period_idx = idxs[7];
-	
+
 	if (!getHeaders(loop, torsionHeaders, idxs, 8))
 	{
 		return false;
@@ -691,7 +691,7 @@ bool CifFile::processLoopAsTorsions(Loop &loop)
 		{
 			continue;
 		}
-		
+
 		std::string code = loop.values[i + code_idx];
 		std::string p = loop.values[i + id1_idx];
 		std::string q = loop.values[i + id2_idx];
@@ -707,7 +707,7 @@ bool CifFile::processLoopAsTorsions(Loop &loop)
 
 		_table->addGeometryTorsion(code, p, q, r, s, angle, dev, period);
 	}
-	
+
 	return true;
 }
 
@@ -726,7 +726,7 @@ bool CifFile::processLoopAsMacroAtoms(Loop &loop)
 	int &z_idx = idxs[9];
 	int &occ_idx = idxs[10];
 	int &b_idx = idxs[11];
-	
+
 	if (!getHeaders(loop, macroHeaders, idxs, 12))
 	{
 		return false;
@@ -735,7 +735,7 @@ bool CifFile::processLoopAsMacroAtoms(Loop &loop)
 	for (size_t i = 0; i < loop.values.size(); i += loop.tags.size())
 	{
 		std::string alt = loop.values[i + alt_idx];
-		
+
 		if (alt != "." && alt != "A")
 		{
 			continue;
@@ -755,7 +755,7 @@ bool CifFile::processLoopAsMacroAtoms(Loop &loop)
 		std::string chain = loop.values[i + chain_idx];
 		float occ = as_number(loop.values[i + occ_idx]);
 		float b = as_number(loop.values[i + b_idx]);
-		
+
 		std::string card = loop.values[i + card_idx];
 		bool hetatm = (card == "HETATM");
 
@@ -768,7 +768,7 @@ bool CifFile::processLoopAsMacroAtoms(Loop &loop)
 		a->setOccupancy(occ);
 		a->setCode(code);
 		a->setChain(chain);
-		
+
 		_macroAtoms->add(a);
 	}
 
@@ -784,7 +784,7 @@ bool CifFile::processLoopAsReflections(Loop &loop)
 	int &free_idx = idxs[3];
 	int &amp_idx = idxs[4];
 	int &sigma_idx = idxs[5];
-	
+
 	if (!getHeaders(loop, reflHeaders, idxs, 6))
 	{
 		return false;
@@ -795,7 +795,7 @@ bool CifFile::processLoopAsReflections(Loop &loop)
 		int h = as_number(loop.values[i + h_idx]);
 		int k = as_number(loop.values[i + k_idx]);
 		int l = as_number(loop.values[i + l_idx]);
-		
+
 		bool free = (loop.values[i + free_idx] == "f");
 
 		float f    = as_number(loop.values[i + amp_idx]);
@@ -813,7 +813,7 @@ bool CifFile::processLoopAsReflections(Loop &loop)
 		refl.free = free;
 		refl.f = f;
 		refl.sigf = sigf;
-		
+
 		_reflections.push_back(refl);
 	}
 
@@ -866,6 +866,6 @@ File::Type CifFile::cursoryLook()
 	{
 		type = File::Type(type | UnitCell);
 	}
-	
+
 	return type;
 }

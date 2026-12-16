@@ -1,19 +1,19 @@
 // vagabond
 // Copyright (C) 2022 Helen Ginn
-// 
+//
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
-// 
+//
 // Please email: vagabond @ hginn.co.uk for more details.
 
 #include <vagabond/utils/version.h>
@@ -50,19 +50,19 @@ void RingProgrammer::updateValue(AtomGroup *group, HyperValue *hv, int i)
 	Atom *atom = hv->atom();
 
 	Atom *access = group->atomByIdName(atom->residueId(), spec.access_atom);
-	
+
 	if (!access)
 	{
 		return;
 	}
 	Parameter *mirror;
 	mirror = access->findBondTorsion(spec.mirror_param);
-	
+
 	if (!mirror)
 	{
 		return;
 	}
-	
+
 	float f = mirror->empiricalMeasurement();
 	hv->setValue(f);
 }
@@ -72,7 +72,7 @@ bool RingProgrammer::registerAtom(AtomGraph *ag, int idx)
 	bool found_central = registerAtom(ag->atom, idx);
 	_idx2Graph[idx] = ag;
 	_graph2Idx[ag] = idx;
-	
+
 	// make sure we record all grandparents who branch off the ring
 	// but only when we're recording ring things
 
@@ -80,7 +80,7 @@ bool RingProgrammer::registerAtom(AtomGraph *ag, int idx)
 	{
 		return found_central;
 	}
-	
+
 	// if the program is complete, _branchLocs would have been emptied
 	// so no need to check for completion
 	if (_branchLocs.count(ag->atom->atomName()))
@@ -93,7 +93,7 @@ bool RingProgrammer::registerAtom(AtomGraph *ag, int idx)
 
 		_grandparents[ag->atom->atomName()] = grand_name;
 	}
-	
+
 	return (found_central); // true if only just triggered this time
 }
 
@@ -107,7 +107,7 @@ bool RingProgrammer::registerWithGroup(ExitGroup &grp, Atom *a, int idx)
 	bool belongs = (a->code() == _code);
 	ExitGroup::Flaggable *c = grp.central();
 	ExitGroup::Flaggable *e = grp.entry();
-	
+
 	// if we haven't found the centre or the entry point, try to update the
 	// entry point, but don't go any further.
 	if (_entrance < 0)
@@ -116,7 +116,7 @@ bool RingProgrammer::registerWithGroup(ExitGroup &grp, Atom *a, int idx)
 		{
 			// by resetting the entry point we need to clear the other
 			// atoms
-			
+
 			for (ExitGroup::Flaggable &f : grp.atoms)
 			{
 				f.idx = -1;
@@ -137,7 +137,7 @@ bool RingProgrammer::registerWithGroup(ExitGroup &grp, Atom *a, int idx)
 		}
 
 		// obviously not one of these, we've already found them
-		if (atom.name == a->atomName() && 
+		if (atom.name == a->atomName() &&
 		    ((!atom.entry && belongs) || atom.entry))
 		{
 			if (atom.central)
@@ -152,7 +152,7 @@ bool RingProgrammer::registerWithGroup(ExitGroup &grp, Atom *a, int idx)
 						connected = false;
 					}
 				}
-				
+
 				if (!connected)
 				{
 					continue;
@@ -166,7 +166,7 @@ bool RingProgrammer::registerWithGroup(ExitGroup &grp, Atom *a, int idx)
 
 			atom.idx = idx;
 			atom.ptr = a;
-			
+
 			if (atom.central && e->ptr && !e->ptr->isConnectedToAtom(a) &&
 			    _foundID)
 			{
@@ -210,7 +210,7 @@ bool RingProgrammer::registerAtom(Atom *a, int idx)
 		found_central |= registerWithGroup(grp, a, idx);
 		triggered |= isProgramTriggered();
 	}
-	
+
 	if (triggered)
 	{
 		grabAtomLocation(a, idx);
@@ -220,7 +220,7 @@ bool RingProgrammer::registerAtom(Atom *a, int idx)
 			_complete = true;
 		}
 	}
-	
+
 	return found_central;
 }
 
@@ -235,7 +235,7 @@ bool RingProgrammer::groupsComplete()
 			done = false;
 		}
 	}
-	
+
 	for (size_t i = 0; i < ringMembers().size(); i++)
 	{
 		if (!_atomLocs.count(ringMembers()[i]))
@@ -243,7 +243,7 @@ bool RingProgrammer::groupsComplete()
 			done = false;
 		}
 	}
-	
+
 	return done;
 }
 
@@ -256,7 +256,7 @@ void RingProgrammer::grabAtomLocation(Atom *atom, int idx)
 	{
 		return;
 	}
-	
+
 	/* got to get this into either the core ring members or one of the
 	 * branch atoms */
 
@@ -280,7 +280,7 @@ void RingProgrammer::grabAtomLocation(Atom *atom, int idx)
 		Atom *neighbour = atom->connectedAtom(i);
 		std::string n = neighbour->atomName();
 		ResidueId id = neighbour->residueId();
-		
+
 		if (id != _activeId)
 		{
 			continue;
@@ -316,10 +316,10 @@ bool RingProgrammer::proofSolution(int grp_idx)
 		{
 			continue;
 		}
-		
+
 		Atom *a = other.ptr;
 		bool found = false;
-		
+
 		for (size_t i = 0; i < a->bondLengthCount(); i++)
 		{
 			if (a->connectedAtom(i) == middle)
@@ -327,13 +327,13 @@ bool RingProgrammer::proofSolution(int grp_idx)
 				found = true;
 			}
 		}
-		
+
 		if (!found)
 		{
 			return false;
 		}
 	}
-	
+
 	return true;
 }
 
@@ -345,7 +345,7 @@ void RingProgrammer::wipeFlagsExcept(int idx)
 		{
 			continue;
 		}
-		
+
 		for (ExitGroup::Flaggable &f : _groups[i].atoms)
 		{
 			// preserve existing members of the ring, but throw out other
@@ -376,12 +376,12 @@ bool RingProgrammer::isProgramTriggered()
 		if (_groups[i].allFlagged())
 		{
 			bool check = proofSolution(i);
-			
+
 			if (!check)
 			{
 				continue;
 			}
-			
+
 			for (ExitGroup::Flaggable &f : _groups[i].atoms)
 			{
 				if (f.idx < best_idx)
@@ -392,7 +392,7 @@ bool RingProgrammer::isProgramTriggered()
 			}
 		}
 	}
-	
+
 	if (best_group >= 0)
 	{
 		_entrance = best_group;
@@ -403,7 +403,7 @@ bool RingProgrammer::isProgramTriggered()
 
 		return true;
 	}
-	
+
 	return false;
 }
 
@@ -416,7 +416,7 @@ void RingProgrammer::correctIndexOffset()
 	}
 
 	ExitGroup &group = _groups[_entrance];
-	
+
 	int cidx = -1;
 	for (size_t i = 0; i < group.atoms.size(); i++)
 	{
@@ -425,7 +425,7 @@ void RingProgrammer::correctIndexOffset()
 			cidx = group.atoms[i].idx;
 		}
 	}
-	
+
 	_triggerIndex = cidx;
 }
 
@@ -450,7 +450,7 @@ void RingProgrammer::fixProgramIndices(std::vector<AtomBlock> &blocks,
 			{
 				blocks[f.idx].silence();
 			}
-			
+
 			if (f.ptr && f.ptr->atomName() == "CB" && f.ptr->code() == "PRO")
 			{
 				blocks[f.idx].offset = 150;
@@ -481,11 +481,11 @@ void RingProgrammer::makeProgram(std::vector<AtomBlock> &blocks, int prog_num,
 	prog->setRingEntranceName(name);
 	prog->setLinkedAtom(blocks[_triggerIndex].atom);
 	blocks[_triggerIndex].atom->setCyclic(&prog->cyclic());
-	
+
 	for (auto it = _atomLocs.begin(); it != _atomLocs.end(); it++)
 	{
 		int corrected = it->second - _triggerIndex;
-		
+
 		// pre-trigger atoms, enter ring alignment phase
 		if (corrected <= 0)
 		{
@@ -499,7 +499,7 @@ void RingProgrammer::makeProgram(std::vector<AtomBlock> &blocks, int prog_num,
 			prog->addRingIndex(corrected, it->first);
 		}
 	}
-	
+
 	int pindx = _atomLocs[_pinnedAtom];
 	Atom *pinned = nullptr;
 	if (pindx >= 0)
@@ -562,16 +562,16 @@ void RingProgrammer::reset()
 std::string RingProgrammer::status()
 {
 	std::ostringstream ss;
-	
+
 	ss << _groups.size() << " groups, flags: ";
 	for (ExitGroup &grp : _groups)
 	{
 		ss << grp.allFlagged() << " (";
-		
+
 		for (ExitGroup::Flaggable &f : grp.atoms)
 		{
 			ss << f.idx;
-			
+
 			if (f.ptr)
 			{
 				ss << ":" << f.ptr->desc() << ", ";
@@ -581,11 +581,11 @@ std::string RingProgrammer::status()
 				ss << ", ";
 			}
 		}
-		
+
 		ss << "), ";
 	}
 	ss << std::endl;
-	
+
 
 	return ss.str();
 }
@@ -598,13 +598,13 @@ std::vector<RingProgrammer *> *RingProgrammer::allProgrammers()
 	{
 		return &_rammers;
 	}
-	
+
 	std::vector<std::string> rings;
 	rings.push_back("assets/geometry/proline.json");
 
 	for (size_t i = 0; i < rings.size(); i++)
 	{
-    auto path = FileReader::resourcePath(rings[i]);
+    auto path = FileReader::getResourcePath(rings[i]);
 
     std::ifstream f(path);
     if (!f)
@@ -616,11 +616,11 @@ std::vector<RingProgrammer *> *RingProgrammer::allProgrammers()
     json data;
     f >> data;
     f.close();
-		
+
 		RingProgrammer tmp = data["ring"];
 		RingProgrammer *prog = new RingProgrammer(tmp);
 		_rammers.push_back(prog);
 	}
-	
+
 	return &_rammers;
 }

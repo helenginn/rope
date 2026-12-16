@@ -56,13 +56,13 @@ void Window::instateWindow()
 	unsigned int windowFlags = SDL_WINDOW_OPENGL;
 	SDL_SetHintWithPriority(SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES, "1",
 	                        SDL_HINT_OVERRIDE);
-	
+
 #ifdef __EMSCRIPTEN__
 	_ratio = emscripten_get_device_pixel_ratio();
 	_rect.w = get_canvas_width();
 	_rect.h = get_canvas_height();
 #else
-	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0) 
+	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0)
 	{
         SDL_Log("Unable to initialize SDL: %s", SDL_GetError());
 		exit(0);
@@ -77,9 +77,9 @@ void Window::instateWindow()
 
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, 
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,
 	                    SDL_GL_CONTEXT_PROFILE_CORE);
-	
+
 	extraWindowFlags(windowFlags);
 #endif
 	windowFlags += SDL_WINDOW_ALLOW_HIGHDPI;
@@ -87,7 +87,7 @@ void Window::instateWindow()
 	_window = SDL_CreateWindow("RoPE", 0, 0, _rect.w * _ratio,
 	                           _rect.h * _ratio, windowFlags);
 	_context = SDL_GL_CreateContext(_window);
-	
+
 }
 
 void Window::instateGlew()
@@ -100,7 +100,7 @@ void Window::instateGlew()
         std::cout << "GLEW Error: " << glewGetErrorString(err) << std::endl;
     }
 #endif
-	
+
 	std::cout << "OpenGL version: " << glGetString(GL_VERSION) << std::endl;
 
 #ifdef __EMSCRIPTEN__
@@ -109,8 +109,8 @@ void Window::instateGlew()
 	glewInit();
 
 	_renderer = NULL;
-	
-	if (IMG_Init(IMG_INIT_PNG) == 0) 
+
+	if (IMG_Init(IMG_INIT_PNG) == 0)
 	{
 		std::cout << "Error SDL2_image Initialization" << std::endl;
 		exit(1);
@@ -119,7 +119,7 @@ void Window::instateGlew()
   try
   {
     const std::string icon_path =
-      FileReader::resourcePath("assets/images/cartoon.png").string();
+      FileReader::getResourcePath("assets/images/cartoon.png").string();
 
     SDL_Surface *icon = IMG_Load(icon_path.c_str());
 
@@ -163,7 +163,7 @@ void Window::windowSetup()
 	instateGlew();
 
 	glSetup();
-	
+
 	_myWindow = this;
 	_current = NULL;
 	_keyResponder = NULL;
@@ -305,23 +305,23 @@ void Window::recordEvent(const SDL_Event &event)
 			case SDL_BUTTON_RIGHT:
 			str += "right ";
 			break;
-			
+
 			default:
 			str += "? ";
 			break;
 		}
-		
-		if (!currentScene()->mouseDown() && 
+
+		if (!currentScene()->mouseDown() &&
 		    event.type == SDL_MOUSEMOTION)
 		{
 			return;
 		}
-		
+
 		float fx = event.motion.x;
 		float fy = event.motion.y;
 		std::cout << fx << " " << fy << " before conv." << std::endl;
 		currentScene()->convertToGLCoords(&fx, &fy);
-		
+
 		str += std::to_string(fx) + " " + std::to_string(fy);
 	}
 	else if (key)
@@ -344,7 +344,7 @@ void Window::recordEvent(const SDL_Event &event)
 	std::ofstream outfile;
 	outfile.open(_recordFile, std::ios_base::app);
 	outfile << str << std::endl;
-	
+
 	if (add_wait > 0)
 	{
 		outfile << "wait " << add_wait << std::endl;
@@ -360,7 +360,7 @@ bool Window::tick()
 	_myWindow->mainThreadActivities();
 
 	SDL_Event event;
-	
+
 	while (SDL_PollEvent(&event))
 	{
 		glm::vec2 motion = {event.motion.x, event.motion.y};
@@ -398,12 +398,12 @@ bool Window::tick()
 			break;
 
 			case SDL_MOUSEBUTTONDOWN:
-			_current->mousePressEvent(motion.x, motion.y, 
+			_current->mousePressEvent(motion.x, motion.y,
 			                          event.button);
 			break;
 
 			case SDL_MOUSEBUTTONUP:
-			_current->mouseReleaseEvent(motion.x, motion.y, 
+			_current->mouseReleaseEvent(motion.x, motion.y,
 			                            event.button);
 			break;
 
@@ -423,11 +423,11 @@ bool Window::tick()
 	{
 		return false;
 	}
-	
+
 	if (_next != nullptr)
 	{
 		setCurrentScene(_next);
-		
+
 		if (_next == _first)
 		{
 			_current->deleteObjects();
@@ -436,13 +436,13 @@ bool Window::tick()
 
 		_next = nullptr;
 	}
-	
+
 	render();
 
 	_myWindow->deleteQueued();
-	
+
 	SDL_Delay(_milliseconds);
-	
+
 	return true;
 }
 
@@ -481,7 +481,7 @@ void Window::render()
 	{
 		return;
 	}
-	
+
 	int w, h;
 	checkErrors("before drawable_size");
 	SDL_GL_GetDrawableSize(_window, &w, &h);
@@ -490,7 +490,7 @@ void Window::render()
 	checkErrors("after viewpport");
 
 	curr->render();
-	
+
 	for (size_t i = 0; i < _myWindow->objectCount(); i++)
 	{
 		_myWindow->object(i)->render(_current);
