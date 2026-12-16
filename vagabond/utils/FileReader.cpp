@@ -672,3 +672,35 @@ std::filesystem::path FileReader::dataDirectory()
         "Set ROPE_DATA_DIRECTORY environment variable or reinstall"
     );
 }
+
+std::filesystem::path
+FileReader::resourcePath(const std::filesystem::path &filename) {
+  std::vector<std::filesystem::path> directories;
+
+#ifndef __EMSCRIPTEN__
+  const char *env = std::getenv("ROPE_DATA_DIRECTORY");
+  if (env && *env) {
+    directories.emplace_back(env);
+  }
+#endif
+
+  directories.push_back(std::filesystem::current_path());
+
+#ifndef __EMSCRIPTEN__
+  auto exe = executableDirectory();
+
+  directories.push_back(exe);
+  directories.push_back(exe.parent_path() / "share" / "vagabond");
+  directories.emplace_back(DATA_DIRECTORY);
+#endif
+
+  for (const auto &dir : directories) {
+    auto candidate = dir / filename;
+
+    if (std::filesystem::is_regular_file(candidate)) {
+      return std::filesystem::absolute(candidate).lexically_normal();
+    }
+  }
+
+  throw std::runtime_error("Resource not found: " + filename.string());
+}
