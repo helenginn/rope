@@ -55,9 +55,8 @@ public:
 	// decrement takes it to -1, never matching the == 0 deletion check,
 	// leaking the texture forever.
 	void retainTexture(GLuint id);
-
 	void dropTexture(GLuint tex);
-	static void correctFilename(std::string &filename);
+
 private:
 	GLuint makeProgram(std::string vString, std::string vFile,
 	                   std::string fString, std::string fFile);

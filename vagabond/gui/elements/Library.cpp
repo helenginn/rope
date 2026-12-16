@@ -77,44 +77,28 @@ GLuint Library::getTexture(std::string filename, int *w, int *h,
 	return tex;
 }
 
-void Library::correctFilename(std::string &filename)
-{
-	std::string path = (Window::assetsDirectory() / filename).string();
-#ifdef __CANCEL_THIS_CODE__
-	bool native = Window::isNativeApp();
-	if (!native)
-	{
-		path = (std::filesystem::path(DATA_DIRECTORY) / filename).string();
-	}
-	else 
-	{
-		if (_nativePath.length() == 0)
-		{
-			char cwd[PATH_MAX + 1];
-			getcwd(cwd, PATH_MAX);
-			_nativePath = cwd;
-		}
-		
-		path = _nativePath + "/" + filename;
-	}
-#endif
+SDL_Surface *Library::loadImage(std::string filename) {
+  std::string path;
 
-	filename = path;
-}
+  try
+  {
+    path = FileReader::resourcePath(filename).string();
+  }
+  catch (const std::runtime_error &err) 
+  {
+    std::cerr << err.what() << std::endl;
+    return nullptr;
+  }
 
-SDL_Surface *Library::loadImage(std::string filename)
-{
-	std::string path = filename;
-	correctFilename(path);
-	SDL_Surface *surface = IMG_Load(path.c_str());
-	
-	if (surface == nullptr)
-	{
-		std::cout << "Failed to load " << path << std::endl;
-		return NULL;
-	}
+  SDL_Surface *surface = IMG_Load(path.c_str());
 
-	return surface;
+  if (surface == nullptr)
+  {
+    std::cout << "Failed to load " << path << std::endl;
+    return NULL;
+  }
+
+  return surface;
 }
 
 GLuint Library::bindBytes(unsigned char *bytes, int w, int h)
