@@ -118,8 +118,6 @@ public:
 		return _myWindow;
 	}
 	
-	static std::filesystem::path assetsDirectory();
-
 	static bool mustChooseWorkingDir()
 	{
 #ifdef __EMSCRIPTEN__

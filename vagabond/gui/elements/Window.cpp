@@ -10,6 +10,7 @@
 #include "config/config.h"
 #include <vagabond/utils/os.h>
 #include <vagabond/utils/FileReader.h>
+#include <stdexcept>
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -17,9 +18,6 @@
 #endif
 #ifdef OS_WINDOWS
 #include <windows.h>
-#endif
-#ifdef OS_MACOSX
-#include <mach-o/dyld.h>
 #endif
 
 SDL_Renderer *Window::_renderer = NULL;
@@ -118,19 +116,28 @@ void Window::instateGlew()
 		exit(1);
 	}
 
-	const std::string icon_path = (assetsDirectory() / "images" / "cartoon.png").string();
-	SDL_Surface *icon = IMG_Load(icon_path.c_str());
-	if (icon != nullptr)
-	{
-		SDL_SetWindowIcon(_window, icon);
-		SDL_FreeSurface(icon);
-	}
-#ifdef DEBUG
-	else
-	{
-		std::cout << "Warning: could not load icon " << icon_path << std::endl;
-	}
-#endif
+  try
+  {
+    const std::string icon_path =
+      FileReader::resourcePath("assets/images/cartoon.png").string();
+
+    SDL_Surface *icon = IMG_Load(icon_path.c_str());
+
+    if (icon != nullptr)
+    {
+      SDL_SetWindowIcon(_window, icon);
+      SDL_FreeSurface(icon);
+    }
+    else
+  {
+      std::cerr << "Warning: could not load icon "
+        << icon_path << ": " << IMG_GetError() << std::endl;
+    }
+  }
+  catch (const std::runtime_error &err)
+  {
+    std::cerr << "Warning: " << err.what() << std::endl;
+  }
 #endif
 }
 
@@ -517,10 +524,4 @@ void Window::reloadScene(Scene *scene)
 	_current->setDims(_rect.w, _rect.h);
 	_current->updateProjection();
 	_current->refresh();
-}
-
-
-std::filesystem::path Window::assetsDirectory()
-{
-    return FileReader::dataDirectory();
 }
