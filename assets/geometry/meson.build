@@ -4,7 +4,7 @@ geometry_files = [
 ]
 
 foreach asset : geometry_files
-  fs.copyfile(asset,
+  asset_targets += [fs.copyfile(asset,
     install: true,
-    install_dir: assets_dir / 'geometry')
+    install_dir: assets_dir / 'geometry')]
 endforeach

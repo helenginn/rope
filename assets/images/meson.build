@@ -86,7 +86,7 @@ images_files = [
 ]
 
 foreach asset : images_files
-  fs.copyfile(asset,
+  asset_targets += [fs.copyfile(asset,
     install: true,
-    install_dir: assets_dir / 'images')
+    install_dir: assets_dir / 'images')]
 endforeach

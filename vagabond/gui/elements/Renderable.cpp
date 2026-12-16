@@ -933,13 +933,11 @@ void Renderable::setShaderFile(std::string file, std::string *location,
 		return;
 	}
 
-	std::string path = file;
-	Library::correctFilename(path);
-
 	*fLoc = file;
 	try
 	{
-		file = FileReader::get_file_contents(path);
+    auto path = FileReader::resourcePath(file);
+		file = FileReader::get_file_contents(path.string());
 		*location = file;
 	}
 	catch (std::runtime_error err)

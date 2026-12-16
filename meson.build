@@ -110,6 +110,7 @@ else  # emscripten
     link_with: [core, gui],
     cpp_args: [compile_args],
     link_args: [links],
+    link_depends: asset_targets,
     dependencies: header_deps,
     install: true)
 endif
