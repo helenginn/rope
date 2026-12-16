@@ -604,17 +604,18 @@ std::vector<RingProgrammer *> *RingProgrammer::allProgrammers()
 
 	for (size_t i = 0; i < rings.size(); i++)
 	{
-		#ifndef __EMSCRIPTEN__
-		if (!FileReader::file_exists(rings[i]))
-		{
-			FileManager::correctFilename(rings[i]);
-		}
-		#endif
-		json data;
-		std::ifstream f;
-		f.open(rings[i]);
-		f >> data;
-		f.close();
+    auto path = FileReader::resourcePath(rings[i]);
+
+    std::ifstream f(path);
+    if (!f)
+    {
+      throw std::runtime_error(
+        "Could not open ring definition: " + path.string());
+    }
+
+    json data;
+    f >> data;
+    f.close();
 		
 		RingProgrammer tmp = data["ring"];
 		RingProgrammer *prog = new RingProgrammer(tmp);

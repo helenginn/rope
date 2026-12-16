@@ -11,6 +11,7 @@
 #include "GeometryTable.h"
 #include "Atom.h"
 #include "AtomGroup.h"
+#include <vagabond/utils/FileReader.h>
 
 using namespace gemmi::cif;
 
@@ -159,7 +160,8 @@ void CifFile::parse()
 	
 	if (_knot != KnotNone && _macroAtoms->size() > 0)
 	{
-		parseFileContents("assets/geometry/standard_geometry.cif");
+    parseFileContents(FileReader::resourcePath(
+        "assets/geometry/standard_geometry.cif").string());
 	}
 
 	if (_knot != KnotNone)

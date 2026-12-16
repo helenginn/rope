@@ -58,7 +58,8 @@ GeometryTable &GeometryTable::getAllGeometry()
 {
 	FileManager *fm = Environment::fileManager();
 	std::set<std::string> files = fm->geometryFiles();
-	files.insert("assets/geometry/standard_geometry.cif");
+  files.insert(FileReader::resourcePath(
+    "assets/geometry/standard_geometry.cif").string());
 
 	_loadedGeometry.loadExtraGeometries(files);
 	return _loadedGeometry;
@@ -67,7 +68,9 @@ GeometryTable &GeometryTable::getAllGeometry()
 void GeometryTable::loadExtraGeometries(const std::set<std::string> &geometries)
 {
 	std::set<std::string> files = geometries;
-	files.insert("assets/geometry/standard_geometry.cif");
+  files.insert(FileReader::resourcePath(
+    "assets/geometry/standard_geometry.cif").string());
+
 	_loadedGeometry.loadExtraGeometryFiles(files);
 
 }
