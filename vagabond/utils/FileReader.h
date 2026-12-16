@@ -85,17 +85,20 @@ class FileReader
 {
 
 public:
-    static bool file_exists(const std::string& filename);
-    static std::string getPath(const std::string& filename);
-    static std::string getFilename(const std::string& filename);
-    static std::string getBaseFilename(const std::string& filename);
-    static std::string getExtension(const std::string& filename);
-    static std::string getBaseFilenameWithPath(const std::string& filename);
-    static std::string findNextFilename(const std::string& filename);
-	static void makeDirectoryIfNeeded(std::string _dir);
-    static std::string get_file_contents(std::string filename);
-    static std::vector<std::string> glob_pattern(const std::string &pattern);
+  static std::filesystem::path dataDirectory();
+  static bool file_exists(const std::string& filename);
+  static std::string getPath(const std::string& filename);
+  static std::string getFilename(const std::string& filename);
+  static std::string getBaseFilename(const std::string& filename);
+  static std::string getExtension(const std::string& filename);
+  static std::string getBaseFilenameWithPath(const std::string& filename);
+  static std::string findNextFilename(const std::string& filename);
+  static void makeDirectoryIfNeeded(std::string _dir);
+  static std::string get_file_contents(std::string filename);
+  static std::vector<std::string> glob_pattern(const std::string &pattern);
 
+private:
+  static std::filesystem::path executableDirectory();
 };
 
 #endif /* defined(__GameDriver__FileReader__) */

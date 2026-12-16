@@ -61,6 +61,7 @@ install_headers([
 subdir : 'vagabond/utils')
 
 vagutils = static_library('vagutils', utilfiles, 
+  include_directories: ['../..'],
 	cpp_args: [compile_args],
 	link_args: [links],
 	dependencies : [cli_deps], install: false)

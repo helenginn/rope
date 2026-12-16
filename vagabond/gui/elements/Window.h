@@ -159,7 +159,6 @@ private:
 	void recordEvent(const SDL_Event &event);
 	void handleWindowEvent(SDL_Event &event);
 	void deleteQueued();
-    static std::filesystem::path executableDirectory();
 	bool _test = false;
 
 	static SDL_Renderer *_renderer;
