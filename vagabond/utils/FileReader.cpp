@@ -574,6 +574,16 @@ int count_chars(const std::string &s, const char &ch)
 	return count;
 }
 
+/**
+ * Determines the directory containing the running executable
+ * using platform-specific filesystem APIs.
+ *
+ * Used to locate bundled resources independently of the
+ * current working directory and installation prefix.
+ *
+ * @return Path to the executable's parent directory.
+ * @throws std::runtime_error If the platform is unsupported.
+ */
 std::filesystem::path FileReader::executableDirectory()
 {
 	/**
@@ -599,24 +609,44 @@ std::filesystem::path FileReader::executableDirectory()
     throw std::runtime_error("Unsupported OS for executableDirectory()");
 }
 
+/**
+ * Resolves a resource file using the following search order:
+ * 1. ROPE_DATA_DIRECTORY environment variable
+ * 2. Current working directory
+ * 3. Executable directory
+ * 4. Relative installation directory
+ * 5. Configured installation directory (DATA_DIRECTORY)
+ *
+ * Under Emscripten, only the working directory is searched.
+ *
+ * @param filename Resource path relative to the data directory,
+ *                 e.g. "assets/geometry/standard_geometry.cif".
+ * @return Absolute, lexically normalised path to the first matching file.
+ * @throws std::runtime_error If the resource cannot be found.
+ */
 std::filesystem::path
 FileReader::resourcePath(const std::filesystem::path &filename) {
   std::vector<std::filesystem::path> directories;
 
 #ifndef __EMSCRIPTEN__
+  // env variable
   const char *env = std::getenv("ROPE_DATA_DIRECTORY");
   if (env && *env) {
     directories.emplace_back(env);
   }
 #endif
 
+  // working dir
   directories.push_back(std::filesystem::current_path());
 
 #ifndef __EMSCRIPTEN__
   auto exe = executableDirectory();
 
+  // portable / dev install
   directories.push_back(exe);
+  // for build dir / rel installs
   directories.push_back(exe.parent_path() / "share" / "vagabond");
+  // lives in config/config.h.in; set by meson
   directories.emplace_back(DATA_DIRECTORY);
 #endif
 
